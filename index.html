@@ -42,7 +42,7 @@ canvas{display:block;width:100%;height:100%}
 .viva{height:clamp(140px,21vh,230px);position:relative;cursor:pointer;--c1:#a9d8ff;--c2:#ffa98f;--c3:#ffe07a;--c4:#8fe6bf;--c5:#ffb3d5}
 .nota{position:absolute;transform:translate(-50%,-50%);color:#1b1740;font-weight:700;padding:3px 11px;border-radius:14px;font-size:16px;pointer-events:none;animation:sobe .9s ease-out forwards}@keyframes sobe{0%{opacity:0}12%{opacity:1}60%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%)}}
 /* o início ocupa exatamente a tela: a pauta e as faixas dividem o espaço que sobra */
-.inicio{height:100vh;height:100dvh;min-height:430px;display:flex;flex-direction:column;overflow:hidden}.inicio .capa{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.inicio .viva{flex:1 1 0;min-height:40px;max-height:320px;height:auto;margin:0}.inicio .capa{justify-content:space-between}.inicio .capatopo,.inicio .hoje{width:100%;flex:none}.inicio .segue{flex:none}.inicio h1{flex:none}
+.inicio{height:100vh;height:min(100dvh,var(--alt,100dvh));min-height:430px;display:flex;flex-direction:column;overflow:hidden}.inicio .capa{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.inicio .viva{flex:1 1 0;min-height:40px;max-height:320px;height:auto;margin:0}.inicio .capa{justify-content:space-between}.inicio .capatopo,.inicio .hoje{width:100%;flex:none}.inicio .segue{flex:none}.inicio h1{flex:none}
 .faixas{flex:none;display:grid;grid-auto-rows:clamp(46px,8.6dvh,78px)}.banda{background:var(--papel);color:var(--tp);padding:0 20px;display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left}.banda:active{opacity:.75}.banda:focus-visible{outline-offset:-5px;outline-color:var(--tp)}.banda .nm b{font:700 clamp(20px,5.6vw,25px)/1.12 Besley,"Timpano Acidentes",Georgia,serif;letter-spacing:-.018em}.banda .nm span{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .selo{flex:none;max-width:112px;font-weight:700;font-size:15px;line-height:1.2;text-align:right;color:#ffe07a}button.selo{min-height:46px;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
 .familia{min-height:100vh;min-height:100dvh;background:var(--papel);padding-bottom:calc(74px + env(safe-area-inset-bottom))}.familia .faixa{padding-top:0}.familia h1{font-size:clamp(25px,7vw,38px)}.familia .faixa ul{margin-top:4px}
@@ -58,7 +58,7 @@ canvas{display:block;width:100%;height:100%}
 .abas button{min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13.5px;font-weight:600;color:var(--suave)}.abas [aria-current]{color:var(--tinta)}.abas [aria-current] span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 
 /* treino */
-.treino{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--papel)}
+.treino{min-height:100vh;min-height:min(100dvh,var(--alt,100dvh));display:flex;flex-direction:column;background:var(--papel)}
 .topo{position:sticky;top:0;z-index:5;background:var(--papel);color:var(--tp);display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 10px 0}
 .marcha{flex:1;display:flex;align-items:center;justify-content:space-between;position:relative;height:30px;max-width:460px;margin:0 auto}.marcha .fio{position:absolute;left:0;right:0;top:50%;height:1.5px;background:currentColor;opacity:.55}.marcha svg{position:relative}.marcha b{width:5px;height:5px;border-radius:50%;background:currentColor;position:relative;opacity:.6}.marcha b.agora{width:11px;height:11px;opacity:1;background:var(--papel);border:2px solid currentColor}.marcha .solto{margin:0 auto;font-weight:700}
 .nivel{min-height:46px;padding:0 10px;font-weight:700;font-size:16px;flex:none;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nivel:not(:disabled){text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}.nivel:disabled{cursor:default}
@@ -3273,16 +3273,17 @@ const cenaCorda = () => (W, H) => { const f = new Folha(W, H, 14); f.linha(H / 2
 
 // ----- física de uma corda -----
 class Corda {
-  constructor(y) { this.y = this.alvo = y; this.n = 96; this.u = new Float32Array(97); this.v = new Float32Array(97); this.viva = 0; }
+  constructor(y) { this.y = this.alvo = y; this.n = 96; this.u = new Float32Array(97); this.v = new Float32Array(97); this.viva = 0; this.sobra = 0; }
   puxa(x, a, l = .075) { for (let j = 1; j < this.n; j++) { const d = j / this.n - x; this.u[j] += a * Math.exp(-((d / l) ** 2)) * Math.cos(d * 62) * Math.min(1, j / 8, (this.n - j) / 8); } this.viva = 1; }
+  // o passo da simulação é fixo: se dependesse da taxa de quadros, abaixo de 30 por segundo a corda ganharia energia sem parar
   anda(dt) {
     if (Math.abs(this.alvo - this.y) > .2) this.y += (this.alvo - this.y) * Math.min(1, dt * 14); else this.y = this.alvo;
-    if (!this.viva) return; const { u, v, n } = this, k = 4, h = dt / k, c2 = (118) ** 2; let m = 0;
+    if (!this.viva) { this.sobra = 0; return; } const { u, v, n } = this, h = 1 / 240, c2 = (118) ** 2; let m = 0; this.sobra += dt; const k = Math.floor(this.sobra / h + 1e-6); this.sobra = Math.max(0, this.sobra - k * h);
     for (let q = 0; q < k; q++) {
       for (let j = 1; j < n; j++) v[j] += (c2 * (u[j - 1] - 2 * u[j] + u[j + 1]) - 2.6 * v[j]) * h + .012 * (v[j - 1] - 2 * v[j] + v[j + 1]);
       for (let j = 1; j < n; j++) u[j] += v[j] * h;
     }
-    for (let j = 1; j < n; j++) m = Math.max(m, Math.abs(u[j])); if (m < .004) { u.fill(0); v.fill(0); this.viva = 0; }
+    for (let j = 1; j < n; j++) m = Math.max(m, Math.abs(u[j])); if (!(m >= .004 && m < 8)) { u.fill(0); v.fill(0); this.viva = 0; }
   }
   em(x) { const p = limita(x, 0, 1) * this.n, i = Math.min(this.n - 1, Math.floor(p)); return this.u[i] + (this.u[i + 1] - this.u[i]) * (p - i); }
 }
@@ -3324,7 +3325,7 @@ class Palco {
     this.ut = e.t;
   }
   quadro(t) {
-    this.raf = 0; if (this.morto || !this.cv.isConnected) return; const dt = this.ult ? Math.min(.04, (t - this.ult) / 1000) : .016; this.ult = t; let vivo = false;
+    this.raf = 0; if (this.morto || !this.cv.isConnected) return; const dt = this.ult ? limita((t - this.ult) / 1000, 0, .07) : .016; this.ult = t; let vivo = false;
     if (this.at) { if (!this.fvivo()) this.at = null; else { const p = this.fpos(); while (this.k < this.at.evs.length && this.at.evs[this.k].t <= p) this.dispara(this.at.evs[this.k++]); vivo = true; } }
     this.cordas.forEach(c => { c.anda(dt); if (c.viva || c.y !== c.alvo) vivo = true; }); this.ondas = this.ondas.filter(o => t - o.t < 700); if (this.ondas.length) vivo = true;
     for (const k in this.ativos) if (this.ativos[k] < t) delete this.ativos[k]; else vivo = true; if (this.nasce && t - this.nasce < 1400) vivo = true;
@@ -3481,7 +3482,7 @@ function exAcordes(id, nome, desc, ids, niveis, comCifra, nInv, { cab = C_AB, ab
       const cif = x => cifraNota(r) + ACORDES[x][1] + (inv ? '/' + cifraNota(ns(x)[0]) : '');
       // com um repertório muito grande, a pergunta mostra a família da resposta e mais algumas opções
       let ops = ids.filter(k => c.itens.includes(k)); if (ops.length > 14) { const fam = grupos?.find(g => g[1].includes(a))?.[1] || [a], fica = new Set(ops.filter(k => fam.includes(k))); embaralha(ops).forEach(k => fica.size < 12 && fica.add(k)); ops = ops.filter(k => fica.has(k)); }
-      const med = ops.flatMap(ns), clave = escolheClave(med);
+      const med = ops.flatMap(ns), clave = 'dupla';
       return {
         tipo: 'pad', certa: a, pergunta: 'Que acorde é este?', sub: arp ? 'Uma nota de cada vez' : c.inv.length > 1 || inv ? 'Em qualquer posição' : c.ab.length === 1 && c.ab[0] === 'superior' ? 'Base embaixo, tríade superior em cima' : 'Posição fundamental', opcoes: ops.map(k => ({ id: k, r: comCifra ? ACORDES[k][1] : ACORDES[k][0], s: comCifra && ops.length < 11 ? ACORDES[k][0] : '' })),
         toca: () => som(a), extras: [arp ? ['Juntas', () => som(a, false)] : ['Arpejar', () => som(a, true)], sup ? ['Só a base', () => junto(baseSup(SUP[sup][3], r))] : ['Só o baixo', () => segue([ns(a)[0]], 1.4)]],
@@ -3698,7 +3699,7 @@ const EXS = [
     campos: [{ k: 'itens', r: 'Aberturas', t: 'varios', ops: C_AB4.ops, nota: C_AB4.nota }, { k: 'q', r: 'Acordes', t: 'varios', ops: ['7M', '7', 'm7', 'hd', 'o7', 'mM', '6', 'm6'].map(k => [k, ACORDES[k][1]]) }, { k: 'inv', r: 'Posições', t: 'varios', ops: faixa(4).map(i => ['' + i, NOMEINV[i]]) }, C_TOQUE],
     gera(c) {
       const a = sorteia('aberturas', c.itens), esp = x => x === 'quartas' || x === 'superior', qs = c.itens.some(esp) ? c.q.filter(q => QUARTAS[q] && SUP_DE[q]) : c.q, q = um(qs.length ? qs : ['7M', '7', 'm7']), inv = esp(a) ? 0 : +saco('abinv', c.inv), forma = rnd(5040), r = raizComum(c.itens.flatMap(x => intsAb(q, x, forma, [q])), intsAb(q, a, forma, [q]), 48, 58), arp = um(c.toque) === 'arpejo';
-      const base = baixa(inverte(ACORDES[q][2].map(i => sobe(r, i)), inv), r, inv), ns = x => x === 'fechada' ? base : esp(x) ? montaAb(q, r, x, forma, 0, [q]) : abre(base, 0, x), som = (x, m) => (m ?? arp) ? arpeja(ns(x), ns(x).length > 5 ? { passo: .26 } : {}) : junto(ns(x)), med = c.itens.flatMap(ns), clave = escolheClave(med), nome = x => C_AB4.ops.find(o => o[0] === x)[1];
+      const base = baixa(inverte(ACORDES[q][2].map(i => sobe(r, i)), inv), r, inv), ns = x => x === 'fechada' ? base : esp(x) ? montaAb(q, r, x, forma, 0, [q]) : abre(base, 0, x), som = (x, m) => (m ?? arp) ? arpeja(ns(x), ns(x).length > 5 ? { passo: .26 } : {}) : junto(ns(x)), med = c.itens.flatMap(ns), clave = 'dupla', nome = x => C_AB4.ops.find(o => o[0] === x)[1];
       return { tipo: 'pad', certa: a, pergunta: 'Que abertura é esta?', sub: `${ACORDES[q][0]}${c.inv.length > 1 ? ', em qualquer posição' : ''}`, opcoes: C_AB4.ops.filter(o => c.itens.includes(o[0])).map(([id, n]) => ({ id, r: n })), toca: () => som(a), extras: [['Arpejar', () => som(a, true)], ['Só as pontas', () => junto([ns(a)[0], ns(a).at(-1)])]], vazia: cenaNotas({ medir: med, clave }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: [{ ps: ns(x) }], medir: med, clave, rot: `${nome(x)}: ${nomes(ns(x))}` }) }), titulo: nome, detalhe: a === 'superior' ? fraseSup(supDe(q, [q], forma), r) : `${cifraNota(r)}${ACORDES[q][1]}${inv ? '/' + cifraNota(base[0]) : ''}. De baixo para cima: ${rotulos(q, ns(a), r)}.` };
     }
   },
@@ -3738,7 +3739,7 @@ const EXS = [
     niveis: [['Maior: fundamental ou 1ª', {}], ['Maior: as três posições', { itens: ['0', '1', '2'] }], ['Menor: as três posições', { itens: ['0', '1', '2'], q: ['m'] }], ['Maior e menor', { itens: ['0', '1', '2'], q: ['M', 'm'] }], ['Dominante com 7ª', { itens: ['0', '1', '2', '3'], q: ['7'] }], ['7M, m7 e meio-diminuto', { itens: ['0', '1', '2', '3'], q: ['7M', 'm7', 'hd'] }], ['7M(♯5) e m(7M)', { itens: ['0', '1', '2', '3'], q: ['7Ms5', 'mM'] }]],
     campos: [{ k: 'itens', r: 'Posições', t: 'varios', ops: faixa(4).map(i => ['' + i, NOMEINV[i]]), nota: 'A 3ª inversão usa sempre um acorde com 7ª.' }, { k: 'q', r: 'Acordes', t: 'varios', ops: [['M', 'Maior'], ['m', 'Menor'], ['d', 'Diminuta'], ['7', '7'], ['7M', '7M'], ['m7', 'm7'], ['hd', 'm7(♭5)'], ['mM', 'm(7M)'], ['7Ms5', '7M(♯5)']] }, C_AB, C_TOQUE],
     gera(c) {
-      const a = sorteia('inversoes', c.itens), so4 = c.q.filter(x => ACORDES[x][2].length > 3), q = um(a === '3' || (c.itens.includes('3') && so4.length) ? (so4.length ? so4 : ['7']) : c.q), aberta = saco('invab', c.ab) === 'aberta', r = raizPara(ACORDES[q][2], aberta ? 45 : 48, aberta ? 55 : 60), arp = um(c.toque) === 'arpejo', forma = rnd(6), ns = x => { const f = inverte(ACORDES[q][2].map(i => sobe(r, i)), +x); return aberta ? abre(f, forma) : f; }, som = (x, m) => (m ?? arp) ? arpeja(ns(x)) : junto(ns(x)), ids = c.itens.filter(x => +x < ACORDES[q][2].length).sort(), grau = ['a fundamental', 'a terça', 'a quinta', 'a sétima'], med = ids.flatMap(ns), clave = escolheClave(med);
+      const a = sorteia('inversoes', c.itens), so4 = c.q.filter(x => ACORDES[x][2].length > 3), q = um(a === '3' || (c.itens.includes('3') && so4.length) ? (so4.length ? so4 : ['7']) : c.q), aberta = saco('invab', c.ab) === 'aberta', r = raizPara(ACORDES[q][2], aberta ? 45 : 48, aberta ? 55 : 60), arp = um(c.toque) === 'arpejo', forma = rnd(6), ns = x => { const f = inverte(ACORDES[q][2].map(i => sobe(r, i)), +x); return aberta ? abre(f, forma) : f; }, som = (x, m) => (m ?? arp) ? arpeja(ns(x)) : junto(ns(x)), ids = c.itens.filter(x => +x < ACORDES[q][2].length).sort(), grau = ['a fundamental', 'a terça', 'a quinta', 'a sétima'], med = ids.flatMap(ns), clave = 'dupla';
       return { tipo: 'pad', certa: a, pergunta: 'Que nota está no baixo?', sub: `Acorde ${ACORDES[q][0].toLowerCase()}`, opcoes: ids.map(x => ({ id: x, r: NOMEINV[x], s: `${grau[x]} no baixo` })), colunas: 1, toca: () => som(a), extras: [['Arpejar', () => som(a, true)], ['Só o baixo', () => segue([ns(a)[0]], 1.4)]], vazia: cenaNotas({ medir: med, clave }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: [{ ps: ns(x) }], medir: med, clave, rot: NOMEINV[x] }) }), titulo: x => NOMEINV[x], detalhe: `${cifraNota(r)}${ACORDES[q][1]}${+a ? '/' + cifraNota(ns(a)[0]) : ''}: ${grau[a]}, ${nomeMin(ns(a)[0])}, está no baixo.`, fala: 'v_' + a };
     }
   },
@@ -3958,6 +3959,9 @@ function altura(b, sr) {
 let Tela = null; // tela aberta no momento
 const raiz = () => $('#app');
 function troca(no, tela) { Som.para(); Tela?.fecha?.(); Tela = tela; const r = raiz(); r.replaceChildren(no); scrollTo(0, 0); corBarra(); tela?.pronta?.(); }
+// no Safari, 100dvh pode incluir a parte coberta pela barra de baixo: guarda a altura que está à vista
+const medeAltura = () => { const v = window.visualViewport, a = Math.min(innerHeight, v ? Math.ceil(v.height * v.scale) : 1e9); if (a > 200) document.documentElement.style.setProperty('--alt', a + 'px'); };
+medeAltura(); ['resize', 'orientationchange', 'pageshow'].forEach(e => addEventListener(e, medeAltura)); window.visualViewport?.addEventListener('resize', medeAltura);
 function corBarra() { requestAnimationFrame(() => { const p = $('[data-cor]') || document.body, c = getComputedStyle(p).backgroundColor; $$('meta[name=theme-color]').forEach(m => { m.removeAttribute('media'); m.content = c; }); document.documentElement.style.backgroundColor = c; $('#tampa').style.backgroundColor = c; }); }
 
 const TOTAL_LIVRE = 999;
