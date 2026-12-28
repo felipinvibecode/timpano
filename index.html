@@ -2861,12 +2861,22 @@ const Som = (() => {
   // ---- drone: som contínuo que segura a tônica por baixo das notas ----
   let dr = null, drAlvo = null, drVez = 0; const VOL = { baixo: .14, medio: .27, alto: .44 }, volDrone = () => VOL[Geral.drone] || VOL.medio;
   function soltaDrone(seg) { if (!dr) return; const x = dr; dr = null; try { const t = x.ctx.currentTime; x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(0, t, seg / 3); x.src.forEach(n => n.stop(t + seg * 2)); } catch (e) { } }
+  const vozesDrone = d => [['cordas', d.m, .6], ['cordas', d.m + 12, .55], ['orgao', d.m + 12, .16], ...(d.quinta ? [['cordas', d.m + 7, .42]] : [])];
+  const preparaDrone = d => Promise.all(vozesDrone(d).map(async ([i, m, v]) => ({ s: notas[i + ':' + perto(await prepara([{ m }], i), m)], m, v })));
+  function montaDrone(c, destino, ps, t) {
+    const g = c.createGain(); g.connect(destino); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volDrone(), t + 1.1);
+    const src = ps.map(({ s, m, v }) => { const n = c.createBufferSource(), a = c.createGain(); n.buffer = s.b; n.loop = true; n.loopStart = s.ls; n.loopEnd = s.le; n.playbackRate.value = 2 ** ((m - s.k) / 12); a.gain.value = v; n.connect(a); a.connect(g); n.start(t, s.ini); return n; });
+    return { g, src };
+  }
+  // drone contínuo por baixo de várias perguntas já gravadas (modo fone)
+  async function somaDrone(d, partes, taxa) {
+    const n = partes.reduce((a, x) => a + x.length, 0), dur = n / taxa, ac = new OAC(1, n, taxa), { g } = montaDrone(ac, sala(ac, ac.destination), await preparaDrone(d), 0); g.gain.setValueAtTime(volDrone(), Math.max(1.2, dur - 1.2)); g.gain.linearRampToValueAtTime(0, dur - .1);
+    const b = await new Promise((ok, er) => { ac.oncomplete = e => ok(e.renderedBuffer); const x = ac.startRendering(); if (x && x.then) x.then(ok, er); }), y = b.getChannelData(0); let k = 0; for (const p of partes) for (let i = 0; i < p.length; i++) p[i] = Math.max(-32767, Math.min(32767, p[i] + y[k++] * 32767));
+  }
   async function drone(d) {
     drAlvo = d; const vez = ++drVez; if (!d) return soltaDrone(.5); if (!ctx) acorda(); const chave = d.m + (d.quinta ? 'q' : ''); if (dr && dr.chave === chave && dr.ctx === ctx) return;
-    const vozes = [['cordas', d.m, .6], ['cordas', d.m + 12, .55], ['orgao', d.m + 12, .16], ...(d.quinta ? [['cordas', d.m + 7, .42]] : [])]; let ps;
-    try { ps = await Promise.all(vozes.map(([i, m]) => prepara([{ m }], i))); } catch (e) { return; }
-    if (vez !== drVez) return; soltaDrone(.9); const c = ctx, t = c.currentTime + .03, g = c.createGain(); g.connect(saida); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volDrone(), t + 1.1);
-    const src = vozes.map(([i, m, v], k) => { const s = notas[i + ':' + perto(ps[k], m)], n = c.createBufferSource(), a = c.createGain(); n.buffer = s.b; n.loop = true; n.loopStart = s.ls; n.loopEnd = s.le; n.playbackRate.value = 2 ** ((m - s.k) / 12); a.gain.value = v; n.connect(a); a.connect(g); n.start(t, s.ini); return n; });
+    let ps; try { ps = await preparaDrone(d); } catch (e) { return; }
+    if (vez !== drVez) return; soltaDrone(.9); const c = ctx, t = c.currentTime + .03, { g, src } = montaDrone(c, saida, ps, t);
     dr = { g, src, chave, ctx: c };
   }
 
@@ -2922,7 +2932,7 @@ const Som = (() => {
   // nota avulsa, sem interromper o que está soando
   async function belisca(m, v = .8) { acorda(); const inst = 'violao'; let p; try { p = await prepara([{ m }], inst); } catch (e) { return; } poe(ctx, saida, [{ t: 0, m, d: 2.2, v }], ctx.currentTime + .01, inst, p); }
   const api = {
-    drone, volumeDrone() { if (dr) dr.g.gain.setTargetAtTime(volDrone(), dr.ctx.currentTime, .15); }, get temDrone() { return !!dr; },
+    drone, somaDrone, volumeDrone() { if (dr) dr.g.gain.setTargetAtTime(volDrone(), dr.ctx.currentTime, .15); }, get temDrone() { return !!dr; },
     belisca,
     toca, para, acorda, grava, wav, abre, agora: null, aoErro: null, get ctx() { return ctx; },
     // troca de instrumento a cada ditado, passando por todos antes de repetir
@@ -2947,7 +2957,7 @@ const Mem = {
   m: {}, le(k, d) { try { const v = localStorage.getItem('timpano2.' + k); return v ? JSON.parse(v) : d; } catch (e) { return this.m[k] ?? d; } },
   poe(k, v) { this.m[k] = v; try { localStorage.setItem('timpano2.' + k, JSON.stringify(v)); } catch (e) { } }
 };
-const Geral = { inst: 'piano', nomes: 'dore', tema: 'auto', pergs: 'auto', troca: true, responde: false, drone: 'medio', tam: 'medio', auto: false, vibra: true, entrada: 'teclado', ...Mem.le('geral', {}) };
+const Geral = { inst: 'piano', nomes: 'dore', tema: 'auto', pergs: 'auto', troca: true, responde: false, drone: 'medio', oitavas: 'nivel', tam: 'medio', auto: false, vibra: true, entrada: 'teclado', ...Mem.le('geral', {}) };
 if (Geral.total != null) { if (Geral.total !== 10) Geral.pergs = Geral.total; delete Geral.total; } // ajuste antigo
 const Est = { itens: {}, trocas: {}, dias: {}, niveis: {}, atual: {}, cfg: {}, ...Mem.le('est', {}) };
 const salva = () => { Mem.poe('est', Est); Mem.poe('geral', Geral); };
@@ -3439,21 +3449,23 @@ const EXS = [
     }
   },
   {
-    id: 'drone', fam: 1, nome: 'Notas sobre o drone', desc: 'Um som contínuo segura a tônica', padrao: { itens: ['1', '5'], n: 1, duas: false, muda: 5, quinta: false, tempo: 1 },
-    niveis: [['Tônica e quinta', {}], ['1, 3 e 5', { itens: ['1', '3', '5'] }], ['Do 1 ao 5', { itens: ['1', '2', '3', '4', '5'] }], ['Escala maior', { itens: DIATONICOS.maior }], ['Escala menor', { itens: DIATONICOS.menor }], ['Frases na escala maior', { itens: DIATONICOS.maior, n: 3 }], ['Frases na escala menor', { itens: DIATONICOS.menor, n: 3 }], ['As doze notas', { itens: ORDEM_GRAUS }], ['As doze, em duas oitavas', { itens: ORDEM_GRAUS, duas: true }], ['Frases com as doze notas', { itens: ORDEM_GRAUS, n: 5, duas: true }]],
-    campos: [{ k: 'itens', r: 'Notas em relação à tônica', t: 'varios', ops: ORDEM_GRAUS.map(g => [g, GRAUS[g][0]]) }, { k: 'n', r: 'Quantas notas', t: 'um', ops: [1, 2, 3, 5, 7, 8, 10].map(x => [x, '' + x]) }, { k: 'muda', r: 'Trocar o tom do drone', t: 'um', ops: [[1, 'A cada pergunta'], [5, 'A cada cinco'], [0, 'Nunca']] }, { k: 'quinta', r: 'Drone com a quinta junto', t: 'liga' }, { k: 'duas', r: 'Usar duas oitavas', t: 'liga' }, C_TEMPO],
+    id: 'drone', fam: 1, nome: 'Notas sobre o drone', desc: 'Um som contínuo segura a tônica', padrao: { itens: ['1', '5'], n: 1, oit: 2, muda: 5, quinta: false, tempo: 1 },
+    niveis: [['Tônica e quinta', {}], ['1, 3 e 5', { itens: ['1', '3', '5'], oit: 3 }], ['Do 1 ao 5', { itens: ['1', '2', '3', '4', '5'], oit: 3 }], ['Escala maior', { itens: DIATONICOS.maior, oit: 3 }], ['Escala menor', { itens: DIATONICOS.menor, oit: 3 }], ['Frases na escala maior', { itens: DIATONICOS.maior, n: 3 }], ['Frases na escala menor', { itens: DIATONICOS.menor, n: 3 }], ['As doze notas', { itens: ORDEM_GRAUS, oit: 3 }], ['As doze, em cinco oitavas', { itens: ORDEM_GRAUS, oit: 5 }], ['Frases com as doze notas', { itens: ORDEM_GRAUS, n: 5, oit: 3 }]],
+    campos: [{ k: 'itens', r: 'Notas em relação à tônica', t: 'varios', ops: ORDEM_GRAUS.map(g => [g, GRAUS[g][0]]) }, { k: 'n', r: 'Quantas notas', t: 'um', ops: [1, 2, 3, 5, 7, 8, 10].map(x => [x, '' + x]) }, { k: 'muda', r: 'Trocar o tom do drone', t: 'um', ops: [[1, 'A cada pergunta'], [5, 'A cada cinco'], [0, 'Nunca']] }, { k: 'quinta', r: 'Drone com a quinta junto', t: 'liga' }, C_TEMPO],
     // o tom fica parado por algumas perguntas, para o ouvido se acomodar nele
     antes(i, c) { const ch = c.itens.join(); if (this.tom && i && this.ch === ch && !(c.muda && i % c.muda === 0)) return; const ant = this.tom; this.ch = ch; for (let k = 0; k < 20; k++) { this.tom = raizPara(c.itens.map(g => GRAUS[g][1]), 57, 68); const men = c.itens.includes('b3') && !c.itens.includes('3'); if (Math.abs(armadura(this.tom, men)) <= 4 && (!ant || mod(midi(ant) - midi(this.tom), 12))) break; } },
     gera(c) {
       if (!this.tom) this.antes(0, c); const t = this.tom, ids = ORDEM_GRAUS.filter(g => c.itens.includes(g)), menor = ids.includes('b3') && !ids.includes('3'), arm = ids.length > 9 ? 0 : limita(armadura(t, menor), -7, 7), d = .85 * c.tempo, certa = [];
       for (let i = 0; i < c.n; i++) certa.push(sorteia('drone', c.n > 1 && ids.length > 1 ? ids.filter(x => x !== certa[i - 1]) : ids));
-      const alt = certa.map(() => c.duas ? um(c.n > 1 ? [0, 0, 1] : [-1, 0, 0, 1]) : 0), p = (g, i = 0) => oit(sobe(t, GRAUS[g][1]), alt[i] || 0), ps = certa.map(p), med = ids.map(g => p(g)), teclas = ids.length > 7 ? 1 : 0, ops = ids.map(g => ({ id: g, r: GRAUS[g][0], h: GRAUS[g][1][1] }));
+      // a mesma nota aparece em várias regiões; cada região sai uma vez antes de repetir
+      const no = Geral.oitavas === 'nivel' ? c.oit || 1 : Geral.oitavas, OITS = [[0], [0, 1], [-1, 0, 1], [-1, 0, 1, 2], [-2, -1, 0, 1, 2]][no - 1], cabe = (g, k) => { const m = midi(t) + GRAUS[g][1][1] + 12 * k; return m >= 38 && m <= 93; };
+      const alt = certa.map(g => { const o = OITS.filter(k => cabe(g, k)); for (let k = 0; k < 9; k++) { const x = saco('oit' + no, OITS); if (o.includes(x)) return x; } return um(o); }), p = (g, i = 0) => oit(sobe(t, GRAUS[g][1]), alt[i] || 0), ps = certa.map(p), med = ids.map(g => p(g)), teclas = ids.length > 7 ? 1 : 0, ops = ids.map(g => ({ id: g, r: GRAUS[g][0], h: GRAUS[g][1][1] }));
       const comum = { drone: { m: 40 + mod(midi(t) - 40, 12), quinta: c.quinta }, pergunta: c.n > 1 ? 'Quais notas você ouviu?' : 'Que nota é esta?', sub: `O drone é o 1: ${nomeMin(t)}.`, teclas, opcoes: ops, extras: [[T => T.mudo ? 'Ligar drone' : 'Calar drone', null, T => { T.mudo = !T.mudo; Som.drone(T.mudo ? null : T.q.drone); }], ['Devagar', () => segue(ps, d * 1.6)]], toca: () => segue(ps, d, { ult: 2.2 }) };
       if (c.n === 1) {
         const a = certa[0], esc = DIATONICOS[menor ? 'menor' : 'maior'].map(g => sobe(oit(t, alt[0]), GRAUS[g][1])).concat(oit(t, alt[0] + 1)), cam = () => { const m = midi(p(a)); return m - midi(oit(t, alt[0])) > 6 ? esc.filter(q => midi(q) > m) : esc.filter(q => midi(q) < m).reverse(); }, clave = escolheClave(med);
-        return { ...comum, tipo: 'pad', certa: a, vazia: cenaNotas({ medir: med, clave, arm, rots: [''] }), variante: x => ({ evs: segue([p(x)], 1.2, { ult: 1.8 }), cena: cenaNotas({ grupos: [{ ps: [p(x)] }], medir: med, clave, arm, rots: [GRAUS[x][0]], rot: `Grau ${GRAUS[x][0]}: ${nomeMin(p(x))}` }) }), titulo: x => `Grau ${GRAUS[x][0]}`, detalhe: `${nomeNota(ps[0])}. ${SENTE[a]}`, aposta: ['Até a tônica', () => segue([p(a), ...cam()], .5).map(e => ({ ...e, i: e.i === '0' ? '0' : undefined }))] };
+        return { ...comum, tipo: 'pad', certa: a, vazia: cenaNotas({ medir: med, clave, arm, rots: [''] }), variante: x => ({ evs: segue([p(x)], 1.2, { ult: 1.8 }), cena: cenaNotas({ grupos: [{ ps: [p(x)] }], medir: med, clave, arm, rots: [GRAUS[x][0]], rot: `Grau ${GRAUS[x][0]}: ${nomeMin(p(x))}` }) }), titulo: x => `Grau ${GRAUS[x][0]}`, detalhe: `${nomeNota(ps[0])}. ${SENTE[a]}`, aposta: ['Até a tônica', () => segue([p(a), ...cam()], .5).map(e => ({ ...e, i: e.i === '0' ? '0' : undefined }))], fala: 'g_' + a };
       }
-      return { ...comum, tipo: 'seq', certa, dadas: {}, n: c.n, minha: l => segue(l.map((g, i) => g ? p(g, i) : t), d), previa: g => semId(segue([p(g)], .9)), chave: g => g, cena: st => cenaGraus({ n: c.n, arm, ps, st, certa }), detalhe: `${maiuscula(nomes(ps))}.` };
+      return { ...comum, tipo: 'seq', certa, dadas: {}, n: c.n, minha: l => segue(l.map((g, i) => g ? p(g, i) : t), d), previa: g => semId(segue([p(g)], .9)), chave: g => g, cena: st => cenaGraus({ n: c.n, arm, ps, st, certa, dupla: no > 2 }), detalhe: `${maiuscula(nomes(ps))}.` };
     }
   },
   {
@@ -3627,11 +3639,13 @@ const EX = Object.fromEntries(EXS.map(e => [e.id, e]));
 // nome da distância entre a referência e a nota
 function INTDE(h) { const k = Object.keys(INT).find(x => INT[x].i[1] === Math.abs(h)); return h === 0 ? 'A mesma altura' : k ? `${INT[k].n} ${h > 0 ? 'acima' : 'abaixo'}` : `${semis(Math.abs(h))} ${h > 0 ? 'acima' : 'abaixo'}`; }
 // graus em sequência: pauta com o número embaixo de cada nota
-function cenaGraus({ n, arm, ps, st, certa }) {
-  const cl = escolheClave(ps) === "fa" ? "fa" : "sol";
+function cenaGraus({ n, arm, ps, st, certa, dupla }) {
+  const cl = escolheClave(ps) === 'fa' ? 'fa' : 'sol', V = 5, lado = p => dupla ? (midi(p) >= 60 ? 'sol' : 'fa') : cl;
   return (W, H) => {
-    const cab = 3.4 + Math.abs(arm) + 1, t = Math.max(2.2, 1.4 - Math.min(...ps.map(p => yEsp(p.s, cl)))), b = Math.max(1.8, Math.max(...ps.map(p => yEsp(p.s, cl))) - 4 + 1.4), alt = t + 4 + b + 3 + (st.ver ? 1.8 : 0), sp = Math.min(maxSp(W), H / alt, W / (cab + n * 3.4)), f = new Folha(W, H, sp), y0 = (H - alt * sp) / 2 + t * sp, P = f.pauta(y0, cl), x0 = f.cabeca(P, arm) + .6 * sp, cw = Math.min((W - x0 - .6 * sp) / n, 8 * sp), est = {}; f.rot = st.ver ? 'Notas tocadas' : 'Graus a completar';
-    for (let i = 0; i < n; i++) { const cx = x0 + (i + .5) * cw, yr = y0 + (4 + b + 1.2) * sp, px = Math.max(17, 1.35 * sp); if (!st.ver) f.vaga(i, cx - cw / 2 + 2, y0 - 1.4 * sp, cw - 4, (4 + b + 4.4) * sp); if (st.ver) f.bloco(P, [ps[i]], cx - .85 * sp, arm, est, { id: i, o: i }); const r = st.resp[i]; f.t(r ? GRAUS[r][0] : '?', cx, yr, px, { al: 'center', pe: 700, c: st.marcas ? (st.marcas[i] ? 'ok' : 'mal') : r ? '' : 'fraco' }); if (st.ver && st.marcas && !st.marcas[i]) f.t(GRAUS[certa[i]][0], cx, yr + 1.8 * sp, px, { al: 'center', pe: 700 }); }
+    const alto = ps.filter(p => lado(p) === (dupla ? 'sol' : cl)), baixo = dupla ? ps.filter(p => lado(p) === 'fa') : ps, cb = dupla ? 'fa' : cl, corpo = dupla ? 8 + V : 4;
+    const cab = 3.4 + Math.abs(arm) + 1, t = Math.max(2.2, ...alto.map(p => 1.4 - yEsp(p.s, dupla ? 'sol' : cl))), b = Math.max(1.8, ...baixo.map(p => yEsp(p.s, cb) - 4 + 1.4)), alt = t + corpo + b + 3 + (st.ver ? 1.8 : 0), sp = Math.min(maxSp(W), H / alt, W / (cab + n * 3.4)), f = new Folha(W, H, sp), y0 = (H - alt * sp) / 2 + t * sp;
+    const P = dupla ? { sol: f.pauta(y0, 'sol'), fa: f.pauta(y0 + (4 + V) * sp, 'fa') } : { [cl]: f.pauta(y0, cl) }; let x0 = 0; Object.values(P).forEach(x => x0 = f.cabeca(x, arm) + .6 * sp); const cw = Math.min((W - x0 - .6 * sp) / n, 8 * sp), est = {}; f.rot = st.ver ? 'Notas tocadas' : 'Graus a completar';
+    for (let i = 0; i < n; i++) { const cx = x0 + (i + .5) * cw, yr = y0 + (corpo + b + 1.2) * sp, px = Math.max(17, 1.35 * sp); if (!st.ver) f.vaga(i, cx - cw / 2 + 2, y0 - 1.4 * sp, cw - 4, (corpo + b + 4.4) * sp); if (st.ver) f.bloco(P[lado(ps[i])], [ps[i]], cx - .85 * sp, arm, est, { id: i, o: i }); const r = st.resp[i]; f.t(r ? GRAUS[r][0] : '?', cx, yr, px, { al: 'center', pe: 700, c: st.marcas ? (st.marcas[i] ? 'ok' : 'mal') : r ? '' : 'fraco' }); if (st.ver && st.marcas && !st.marcas[i]) f.t(GRAUS[certa[i]][0], cx, yr + 1.8 * sp, px, { al: 'center', pe: 700 }); }
     f.sel = st.sel; return f;
   };
 }
@@ -3938,6 +3952,7 @@ function folhaNiveis(ex, aoEscolher) {
   const linha = (i, r, res) => h('button.nlin', { 'aria-current': i === at ? 'true' : null, onclick: () => { Est.atual[ex.id] = i; salva(); mudou = false; f(); aoEscolher(); } }, h('span', {}, h('b', {}, `Nível ${i + 1}`), ` ${r}`, TAM[ex.id] && medida(ex, estica(ex, cfgNivel(ex, i))) ? h('span.med', { 'data-i': i }, medida(ex, estica(ex, cfgNivel(ex, i)))) : null), res != null ? h('small' + (res >= 80 ? '.ok' : ''), {}, `${res}%`) : null);
   f = folha(ex.nome, [h('p.guia', {}, GUIA[ex.id]), opcoesTreino({ tam: at >= 0 && TAM[ex.id], troca: ehDitado(ex), drone: ex.id === 'drone', aoMudar: () => { mudou = true; $$('.niveis .med').forEach(x => { x.textContent = medida(ex, estica(ex, cfgNivel(ex, +x.dataset.i))); }); } }), h('div.niveis', {}, ex.niveis.map(([r], i) => linha(i, r, ns[i]))), h('button.nlin.custom', { 'aria-current': at < 0 ? 'true' : null, onclick: () => { mudou = false; f(); folhaCustom(ex, aoEscolher); } }, h('span', {}, h('b', {}, 'Personalizar'), ' Escolha você mesmo o que treinar'))], { aoFechar: () => { if (mudou) aoEscolher(); } }); setTimeout(() => { const l = $('.nlin[aria-current]'), r = $('.folha .rol'); if (l && r && l.offsetTop + l.offsetHeight > r.scrollTop + r.clientHeight) l.scrollIntoView({ block: 'center' }); }, 30);
 }
+const OITOPS = [['nivel', 'Do nível'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']];
 const TAMOPS = [['curto', 'Curto'], ['medio', 'Médio'], ['longo', 'Longo']], PERGOPS = [['auto', 'Automático'], [3, '3'], [5, '5'], [10, '10'], [20, '20'], [0, 'Sem fim']];
 // tamanho, número de perguntas e troca de som: ficam junto dos exercícios, não nos Ajustes
 function opcoesTreino({ tam, troca, drone, aoMudar }) {
@@ -3945,6 +3960,7 @@ function opcoesTreino({ tam, troca, drone, aoMudar }) {
   const pinta = () => no.replaceChildren(...[tam ? h('fieldset', {}, h('legend', {}, 'Tamanho'), chips(TAMOPS, v => Geral.tam === v, v => muda('tam', v))) : null,
     h('fieldset', {}, h('legend', {}, 'Perguntas por treino'), tam ? h('p.dica', {}, 'No automático são 10, ou menos quando o exercício é longo.') : null, chips(PERGOPS, v => Geral.pergs === v, v => muda('pergs', v))),
     troca ? h('label.liga', {}, h('input', { type: 'checkbox', checked: Geral.troca, onchange: e => muda('troca', e.target.checked) }), h('span', {}, 'Trocar de instrumento a cada ditado')) : null,
+    drone ? h('fieldset', {}, h('legend', {}, 'Oitavas no drone'), chips(OITOPS, v => Geral.oitavas === v, v => muda('oitavas', v))) : null,
     drone ? h('fieldset', {}, h('legend', {}, 'Volume do drone'), chips([['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']], v => Geral.drone === v, v => { Geral.drone = v; salva(); Som.volumeDrone(); pinta(); })) : null,
     h('div', {}, h('label.liga', {}, h('input', { type: 'checkbox', checked: Geral.responde, onchange: e => { Geral.responde = e.target.checked; salva(); } }), h('span', {}, 'Tocar as notas quando eu respondo')), h('p.dica', {}, 'Desligado, só a pergunta soa. A resposta toca no botão de ouvir.'))].filter(Boolean));
   pinta(); return no;
@@ -3998,20 +4014,25 @@ function rotuloItem(ex, k) {
 }
 
 // ===== Modo fone: treino em áudio, para ouvir com a tela apagada =====
-const Fone = { cfg: { fontes: ['intervalos', 'triades'], pausa: 3, min: 5, ...Mem.le('fone', {}) }, audio: null, url: null, cues: [] };
-const FONTES = ['intervalos', 'graus', 'triades', 'tetrades', 'estendidos', 'inversoes', 'escalas', 'funcoes', 'cadencias', 'modulacoes'];
+const Fone = { cfg: { fontes: ['drone', 'intervalos'], pausa: 3, min: 5, vezes: 1, ...Mem.le('fone', {}) }, audio: null, url: null, cues: [] };
+const FONTES = ['drone', 'intervalos', 'graus', 'triades', 'tetrades', 'estendidos', 'inversoes', 'escalas', 'funcoes', 'cadencias', 'modulacoes'];
 function telaFone() {
   if (Fone.audio && Fone.cues.length) return telaTocador(); const c = Fone.cfg, corpo = h('div.form');
-  const pinta = () => corpo.replaceChildren(h('fieldset', {}, h('legend', {}, 'O que treinar'), chips(FONTES.map(i => [i, EX[i].nome]), v => c.fontes.includes(v), v => { if (c.fontes.includes(v)) { if (c.fontes.length > 1) c.fontes = c.fontes.filter(x => x !== v); else aviso('Deixe pelo menos um exercício ligado.'); } else c.fontes = [...c.fontes, v]; pinta(); })), h('fieldset', {}, h('legend', {}, 'Tempo para pensar'), chips([[1.5, '1,5 s'], [3, '3 s'], [5, '5 s'], [8, '8 s']], v => c.pausa === v, v => { c.pausa = v; pinta(); })), h('fieldset', {}, h('legend', {}, 'Duração'), chips([[5, '5 min'], [10, '10 min'], [15, '15 min'], [20, '20 min']], v => c.min === v, v => { c.min = v; pinta(); }))); pinta();
+  const pinta = () => corpo.replaceChildren(...[h('fieldset', {}, h('legend', {}, 'O que treinar'), chips(FONTES.map(i => [i, EX[i].nome]), v => c.fontes.includes(v), v => { if (c.fontes.includes(v)) { if (c.fontes.length > 1) c.fontes = c.fontes.filter(x => x !== v); else aviso('Deixe pelo menos um exercício ligado.'); } else c.fontes = [...c.fontes, v]; pinta(); })), h('fieldset', {}, h('legend', {}, 'Tempo para pensar'), chips([[1.5, '1,5 s'], [3, '3 s'], [5, '5 s'], [8, '8 s']], v => c.pausa === v, v => { c.pausa = v; pinta(); })), h('fieldset', {}, h('legend', {}, 'Quantas vezes a pergunta toca'), chips([[1, 'Uma'], [2, 'Duas']], v => c.vezes === v, v => { c.vezes = v; pinta(); })), c.fontes.includes('drone') ? h('fieldset', {}, h('legend', {}, 'Oitavas no drone'), chips(OITOPS, v => Geral.oitavas === v, v => { Geral.oitavas = v; salva(); pinta(); })) : null, c.fontes.includes('drone') ? h('fieldset', {}, h('legend', {}, 'Volume do drone'), chips([['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']], v => Geral.drone === v, v => { Geral.drone = v; salva(); pinta(); })) : null, h('label.liga', {}, h('input', { type: 'checkbox', checked: Geral.troca, onchange: e => { Geral.troca = e.target.checked; salva(); } }), h('span', {}, 'Trocar de instrumento')), h('fieldset', {}, h('legend', {}, 'Duração'), chips([[5, '5 min'], [10, '10 min'], [15, '15 min'], [20, '20 min']], v => c.min === v, v => { c.min = v; pinta(); }))].filter(Boolean)); pinta();
   const bt = h('button.bt.cheia', { onclick: async () => { Mem.poe('fone', c); bt.disabled = true; Som.acorda(); const a = Fone.audio = Fone.audio || new Audio(); a.src = URL.createObjectURL(Som.wav(new Int16Array(2205), 22050)); a.play().catch(() => { }); try { await preparaFone(c, p => bt.style.setProperty('--p', p * 100 + '%')); telaTocador(true); } catch (e) { bt.disabled = false; bt.textContent = 'Preparar o áudio'; aviso('Não deu para montar o áudio. Tente uma duração menor.'); } } }, 'Preparar o áudio');
-  troca(h('main.pagina', {}, h('header.titulo', { 'data-cor': 1 }, h('h1', {}, 'Modo fone'), h('p', {}, 'Um treino em áudio: você ouve, pensa na resposta e uma voz diz qual era. Cada exercício usa o nível em que você está.')), corpo, h('div.acoes.presa', {}, bt), nav('fone')), {});
+  troca(h('main.pagina', {}, h('header.titulo', { 'data-cor': 1 }, h('h1', {}, 'Modo fone'), h('p', {}, 'Treino sem as mãos: você ouve, pensa na resposta e uma voz diz qual era. Cada exercício usa o nível em que você está.')), corpo, h('div.acoes.presa', {}, bt), nav('fone')), {});
 }
 async function preparaFone(c, prog) {
-  const taxa = 22050, partes = [], cues = []; let t = 0, i = 0; const alvo = c.min * 60, inst = Som.escolhe();
+  const taxa = 22050, partes = [], cues = []; let t = 0, i = 0; const alvo = c.min * 60; let inst = Som.escolhe();
+  const grava = async (q, ex, ini) => {
+    const u = q.toca(), e1 = c.vezes > 1 ? [...u, ...depois(u, fimDe(u) + .7)] : u, e2 = q.variante(q.certa).evs, dv = await Som.duracao(q.fala), t1 = fimDe(e1) + ini + .1, tf = t1 + c.pausa, t2 = tf + dv + .4, fim = t2 + fimDe(e2) + 1; const evs = [...depois(e1, ini), { t: tf, z: q.fala, v: .95 }, ...depois(e2, t2)];
+    const p = await Som.grava(evs, fim, taxa, inst); partes.push(p); cues.push({ t, rev: t + tf, fim: t + fim, q, ex, e1: depois(e1, ini), e2: depois(e2, t2) }); t += fim; prog(Math.min(1, t / alvo)); await new Promise(r => setTimeout(r)); return p;
+  };
+  // cinco perguntas no mesmo tom, com o drone soando sem parar por baixo
+  const blocoDrone = async (ex, q) => { if (Geral.troca) inst = Som.alterna(); const cf = { ...cfgDe(ex), n: 1 }, ps = []; for (let k = 0; k < 5 && (!k || t < alvo); k++) ps.push(await grava(k ? ex.gera(cf) : q, ex, k ? .15 : 1.9)); await Som.somaDrone(q.drone, ps, taxa); };
   while (t < alvo) {
-    const ex = EX[c.fontes[i++ % c.fontes.length]]; let q; for (let k = 0; k < 6 && !(q && q.tipo === 'pad' && q.fala); k++) { const cf = cfgDe(ex); if (cf.n > 1) cf.n = 1; q = ex.gera(cf); } if (!q.fala) continue;
-    const e1 = q.toca(), e2 = q.variante(q.certa).evs, dv = await Som.duracao(q.fala), t1 = fimDe(e1) + .25, tf = t1 + c.pausa, t2 = tf + dv + .4, fim = t2 + fimDe(e2) + 1; const evs = [...depois(e1, .15), { t: tf, z: q.fala, v: .95 }, ...depois(e2, t2)];
-    partes.push(await Som.grava(evs, fim, taxa, inst)); cues.push({ t, rev: t + tf, fim: t + fim, q, ex, e1: depois(e1, .15), e2: depois(e2, t2) }); t += fim; prog(Math.min(1, t / alvo)); await new Promise(r => setTimeout(r));
+    const ex = EX[c.fontes[i++ % c.fontes.length]]; let q; for (let k = 0; k < 6 && !(q && q.tipo === 'pad' && q.fala); k++) { const cf = cfgDe(ex); if (cf.n > 1) cf.n = 1; if (!k && ex.id === 'drone') ex.antes(0, cf); q = ex.gera(cf); } if (!q.fala) continue; if (q.drone) { await blocoDrone(ex, q); continue; } if (Geral.troca) inst = Som.alterna();
+    await grava(q, ex, .15);
   }
   if (Fone.url) URL.revokeObjectURL(Fone.url); Fone.url = URL.createObjectURL(Som.wav(partes, taxa)); Fone.cues = cues; Fone.dur = t; const a = Fone.audio = Fone.audio || new Audio(); a.src = Fone.url; a.preload = 'auto';
   if ('mediaSession' in navigator) try { const ms = navigator.mediaSession, pula = d => { const k = Fone.cues.findIndex(x => a.currentTime < x.fim); a.currentTime = Fone.cues[limita(k + d, 0, Fone.cues.length - 1)].t + .01; }; ms.metadata = new MediaMetadata({ title: 'Modo fone', artist: 'Tímpano', album: c.fontes.map(x => EX[x].nome).join(', ') }); ms.setActionHandler('play', () => a.play()); ms.setActionHandler('pause', () => a.pause()); ms.setActionHandler('nexttrack', () => pula(1)); ms.setActionHandler('previoustrack', () => pula(-1)); } catch (e) { }
