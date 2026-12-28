@@ -4359,7 +4359,7 @@ function telaFamilia(f) {
   Rolagem.fam = f; const exs = EXS.filter(e => e.fam === f);
   troca(h('main.familia.f' + f, {}, h('header.topo', { 'data-cor': 1 }, h('button.ib', { 'aria-label': 'Voltar para o início', html: ic('volta'), onclick: telaInicio }), h('h1', {}, FAM[f])),
     h('section.faixa', {}, h('ul', {}, linhaOpcoes(f), h('li', {}, h('button', { onclick: () => abreFamilia(f) }, h('span.nm', {}, h('b', {}, 'Misturar tudo'), h('span', {}, 'Um exercício diferente a cada pergunta')), h('span.nv', { html: ic('mist') }))),
-      exs.map(e => { const n = nivelDe(e), f = infoNivel(e, n); return h('li', {}, h('button', { onclick: () => abreEx(e.id) }, h('span.nm', {}, h('b', {}, e.nome), h('span', {}, e.desc)), h('span.nv', {}, n < 0 ? 'Seu treino' : f.etapa ? `Etapa ${f.etapa}` : f.av ? f.rot : 'Seção', h('small', {}, n < 0 ? 'personalizado' : f.etapa ? `nível ${f.num} de ${f.de}` : f.av ? `de ${f.de}` : f.nome)))); }))),
+      exs.map(e => { const n = nivelDe(e), f = infoNivel(e, n); return h('li', {}, h('button', { 'aria-haspopup': 'dialog', onclick: () => folhaNiveis(e, () => abreEx(e.id), true) }, h('span.nm', {}, h('b', {}, e.nome), h('span', {}, e.desc)), h('span.nv', {}, n < 0 ? 'Seu treino' : f.etapa ? `Etapa ${f.etapa}` : f.av ? f.rot : 'Seção', h('small', {}, n < 0 ? 'personalizado' : f.etapa ? `nível ${f.num} de ${f.de}` : f.av ? `de ${f.de}` : f.nome)))); }))),
     nav('treinar')), { tecla: e => { if (e.key === 'Escape') telaInicio(); } });
 }
 // ao sair de um treino, volta para a família de onde ele foi aberto
@@ -4379,7 +4379,8 @@ function folha(titulo, corpo, { rodape, aoFechar } = {}) {
 }
 // linha que abre e fecha, com um resumo à direita
 function gaveta(nome, resumo, faz, aberta) { const el = h('section.sec'), pinta = () => { el.classList.toggle('on', aberta); el.replaceChildren(h('button.scab', { 'aria-expanded': '' + !!aberta, onclick: () => { aberta = !aberta; pinta(); } }, h('b', {}, nome), h('span', {}, resumo())), ...(aberta ? [h('div.scor', {}, faz())] : [])); }; pinta(); return el; }
-function folhaNiveis(ex, aoEscolher) {
+// entrada: o menu abriu a partir da lista de exercícios, antes do treino; fechar volta para a lista
+function folhaNiveis(ex, aoEscolher, entrada) {
   Som.para(); const at = nivelDe(ex), ns = Est.niveis[ex.id] || {}, blocos = blocosDe(ex), tam = at >= 0 && TAM[ex.id]; let f, mudou = false;
   const med = i => TAM[ex.id] ? medida(ex, estica(ex, cfgNivel(ex, i))) : '';
   const linha = (i, av, k) => h('button.nlin', { 'aria-current': i === at ? 'true' : null, onclick: () => { Est.atual[ex.id] = i; salva(); mudou = false; f(); aoEscolher(); } }, h('span', {}, av ? h('b', {}, `${k + 1}`) : null, av ? ` ${ex.niveis[i][0]}` : h('b', {}, ex.niveis[i][0]), med(i) ? h('span.med', { 'data-i': i }, med(i)) : null), ns[i] != null ? h('small' + (ns[i] >= 80 ? '.ok' : ''), {}, `${ns[i]}%`) : null);
@@ -4387,7 +4388,7 @@ function folhaNiveis(ex, aoEscolher) {
   const opc = () => opcoesTreino({ tam, troca: ehDitado(ex), drone: ex.id === 'drone', aoMudar: () => { mudou = true; $('.gopc .scab span').textContent = curto(); $$('.folha .med').forEach(x => { x.textContent = med(+x.dataset.i); }); } });
   const curto = () => [tam ? TAMOPS.find(o => o[0] === Geral.tam)[1] : '', Geral.pergs === 'auto' ? 'Automático' : Geral.pergs ? `${Geral.pergs} perguntas` : 'Sem fim'].filter(Boolean).join(', ');
   const go = gaveta('Opções do treino', () => curto(), opc, false); go.classList.add('gopc');
-  f = folha(ex.nome, [h('p.guia', {}, GUIA[ex.id]), h('div.secs', {}, ...blocos.flatMap((b, z) => [varias && !z ? h('h3.grp', {}, 'Etapas') : varias && !b[1] && blocos[z - 1][1] ? h('h3.grp', {}, 'Treinos livres') : null, gaveta(varias && b[1] ? `${z + 1}. ${b[0]}` : b[0], () => conta(b), () => lista(b), blocos.length === 1 || (at < 0 ? !z : b[2].includes(at)))]).filter(Boolean), go), h('button.nlin.custom', { 'aria-current': at < 0 ? 'true' : null, onclick: () => { mudou = false; f(); folhaCustom(ex, aoEscolher); } }, h('span', {}, h('b', {}, 'Personalizar'), ' Escolha você mesmo o que treinar'))], { aoFechar: () => { if (mudou) aoEscolher(); } });
+  f = folha(ex.nome, [h('p.guia', {}, GUIA[ex.id]), h('div.secs', {}, ...blocos.flatMap((b, z) => [varias && !z ? h('h3.grp', {}, 'Etapas') : varias && !b[1] && blocos[z - 1][1] ? h('h3.grp', {}, 'Treinos livres') : null, gaveta(varias && b[1] ? `${z + 1}. ${b[0]}` : b[0], () => conta(b), () => lista(b), blocos.length === 1 || (at < 0 ? !z : b[2].includes(at)))]).filter(Boolean), go), h('button.nlin.custom', { 'aria-current': at < 0 ? 'true' : null, onclick: () => { mudou = false; f(); folhaCustom(ex, aoEscolher); } }, h('span', {}, h('b', {}, 'Personalizar'), ' Escolha você mesmo o que treinar'))], { rodape: entrada ? fecha => h('button.bt.cheia', { onclick: () => { mudou = false; fecha(); aoEscolher(); } }, at < 0 ? 'Começar meu treino' : infoNivel(ex, at).av ? `Começar: ${infoNivel(ex, at).rot.toLowerCase()}` : 'Começar') : null, aoFechar: () => { if (entrada) $$('.ops span').forEach(x => { x.textContent = maiuscula(resumoOpcoes(x.hasAttribute('data-tam'))); }); else if (mudou) aoEscolher(); } });
   setTimeout(() => { const l = $('.nlin[aria-current]'), r = $('.folha .rol'); if (l && r && l.offsetTop + l.offsetHeight > r.scrollTop + r.clientHeight) l.scrollIntoView({ block: 'center' }); }, 30);
 }
 const OITOPS = [['nivel', 'Do nível'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']];
