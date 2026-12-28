@@ -87,7 +87,7 @@ canvas{display:block;width:100%;height:100%}
 /* folhas */
 .folha{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}.veu{position:absolute;inset:0;background:#0b0820a8;animation:surge .16s}.cx{position:relative;background:var(--fundo);width:100%;max-width:640px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;animation:subir .24s cubic-bezier(.2,.8,.2,1)}@keyframes subir{from{transform:translateY(40px);opacity:0}}@keyframes surge{from{opacity:0}}.folha.sai{opacity:0;transition:opacity .16s}
 .cab{display:flex;align-items:center;justify-content:space-between;gap:10px}.cx>.cab{padding:16px 10px 10px 20px}.cx h2{font-size:25px}.rol{overflow-y:auto;overscroll-behavior:contain;padding:4px 20px calc(24px + env(safe-area-inset-bottom))}.rod{padding:12px 20px calc(16px + env(safe-area-inset-bottom));border-top:1.5px solid var(--fio)}.rod .bt{width:100%}
-.guia{padding:0 0 16px;text-wrap:pretty}.nlin{width:100%;min-height:56px;padding:9px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;border-top:1.5px solid var(--fio);line-height:1.3}.nlin b{margin-right:6px}.nlin .med{display:block;font-size:14.5px;opacity:.75}.tam{padding:0 0 18px}.nlin small{font-weight:700;font-size:15px;color:var(--suave)}.nlin small.ok{color:var(--okt)}.nlin[aria-current]{background:var(--tinta);color:var(--fundo);margin:0 -20px;padding:9px 20px;width:calc(100% + 40px)}.nlin[aria-current] small{color:inherit}.nlin.custom{border-bottom:1.5px solid var(--fio)}
+.guia{padding:0 0 16px;text-wrap:pretty}.nlin{width:100%;min-height:56px;padding:9px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;border-top:1.5px solid var(--fio);line-height:1.3}.nlin b{margin-right:6px}.nlin .med{display:block;font-size:14.5px;opacity:.75}.opc{padding:0 0 20px;gap:18px}.faixa .ops button{min-height:50px;font-size:15.5px}.faixa .ops b{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}.nlin small{font-weight:700;font-size:15px;color:var(--suave)}.nlin small.ok{color:var(--okt)}.nlin[aria-current]{background:var(--tinta);color:var(--fundo);margin:0 -20px;padding:9px 20px;width:calc(100% + 40px)}.nlin[aria-current] small{color:inherit}.nlin.custom{border-bottom:1.5px solid var(--fio)}
 .form{display:grid;gap:26px;padding-top:6px}legend{font-weight:700;margin-bottom:9px}legend+.dica{margin:-4px 0 9px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:46px;min-width:46px;padding:5px 15px;border-radius:23px;border:1.5px solid var(--fio);font-weight:600;font-size:16px;line-height:1.15}.chip[aria-pressed=true]{background:var(--tinta);color:var(--fundo);border-color:var(--tinta)}.chips.figs .chip{border-radius:12px;padding:2px 10px;min-width:58px;display:grid;place-items:center}
 .liga{display:flex;gap:12px;align-items:center;min-height:46px;font-weight:600}.liga input{width:26px;height:26px;accent-color:var(--tinta);flex:none;margin:0}
@@ -108,7 +108,7 @@ canvas{display:block;width:100%;height:100%}
 
 /* telas largas */
 @media(min-width:760px){
-.faixa{padding:12px 32px}.faixa.aberta{padding-bottom:24px}.faixa>*{max-width:1056px;margin-left:auto;margin-right:auto}.faixa ul{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}.faixa ul[hidden]{display:none}.segue{width:calc(100% - 64px)}.capatopo,.hoje{padding:0 32px}.capa h2{font-size:28px}.viva{margin:10px 0 16px}.instala{padding:16px max(32px,calc((100vw - 1056px)/2))}.abas{left:50%;right:auto;transform:translateX(-50%);bottom:18px;width:520px;border:1.5px solid var(--fio);border-radius:34px;padding:0 14px}.inicio,.pagina{padding-bottom:110px}
+.faixa{padding:12px 32px}.faixa.aberta{padding-bottom:24px}.faixa>*{max-width:1056px;margin-left:auto;margin-right:auto}.faixa ul{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}.faixa ul[hidden]{display:none}.faixa .ops{grid-column:1/-1}.segue{width:calc(100% - 64px)}.capatopo,.hoje{padding:0 32px}.capa h2{font-size:28px}.viva{margin:10px 0 16px}.instala{padding:16px max(32px,calc((100vw - 1056px)/2))}.abas{left:50%;right:auto;transform:translateX(-50%);bottom:18px;width:520px;border:1.5px solid var(--fio);border-radius:34px;padding:0 14px}.inicio,.pagina{padding-bottom:110px}
 .perg{padding-top:18px;text-align:center}.perg h1{font-size:40px}.tocador.cheio{justify-content:center}.mesa>.entrada{max-width:780px;margin:0 auto}.mesa>.grade,.mesa>.colunas,.mesa>.oitava{max-width:780px;margin:0 auto;border-left:1.5px solid var(--fio);border-right:1.5px solid var(--fio)}.oitava .opr{width:9.4%}.pe{max-width:780px;margin:0 auto;width:100%;padding-left:0;padding-right:0}.treino{background:var(--fundo)}.pe .bt.fraca{font-size:17px}.palco .pauta{flex-basis:220px}
 .pagina>*:not(.abas){max-width:760px;margin-left:auto!important;margin-right:auto!important}.titulo{padding-left:0;padding-right:0;width:100%}.numeros{grid-template-columns:repeat(4,1fr)}.cx{border-radius:22px;margin:auto}.folha{align-items:center}.resumo .perg,.legenda{text-align:left}}
 @media(min-width:760px){.pagina>.presa{bottom:92px;padding:12px 0;background:none;margin-left:auto!important;margin-right:auto!important;width:100%}}
@@ -2912,6 +2912,8 @@ const Som = (() => {
   const api = {
     belisca,
     toca, para, acorda, grava, wav, abre, agora: null, aoErro: null, get ctx() { return ctx; },
+    // troca de instrumento a cada ditado, passando por todos antes de repetir
+    alterna() { const l = Object.keys(INSTR); let v = saco('inst', l); if (v === sorteado) v = saco('inst', l); return sorteado = v; },
     escolhe() { sorteado = Geral.inst === 'sorteio' ? um(Object.keys(INSTR)) : Geral.inst; abre(sorteado).then(p => { const seq = [...p.chaves].sort((a, b) => Math.abs(a - 62) - Math.abs(b - 62)); (async () => { for (const k of seq) await amostra(sorteado, k); })(); }).catch(() => { }); return sorteado; },
     get inst() { return sorteado || 'piano'; },
     pos() { return ctx && api.agora ? ctx.currentTime - api.agora.t0 - Math.min(.4, ctx.outputLatency || 0) : -1; },
@@ -2932,7 +2934,8 @@ const Mem = {
   m: {}, le(k, d) { try { const v = localStorage.getItem('timpano2.' + k); return v ? JSON.parse(v) : d; } catch (e) { return this.m[k] ?? d; } },
   poe(k, v) { this.m[k] = v; try { localStorage.setItem('timpano2.' + k, JSON.stringify(v)); } catch (e) { } }
 };
-const Geral = { inst: 'piano', nomes: 'dore', tema: 'auto', total: 10, tam: 'medio', auto: false, vibra: true, entrada: 'teclado', ...Mem.le('geral', {}) };
+const Geral = { inst: 'piano', nomes: 'dore', tema: 'auto', pergs: 'auto', troca: true, tam: 'medio', auto: false, vibra: true, entrada: 'teclado', ...Mem.le('geral', {}) };
+if (Geral.total != null) { if (Geral.total !== 10) Geral.pergs = Geral.total; delete Geral.total; } // ajuste antigo
 const Est = { itens: {}, trocas: {}, dias: {}, niveis: {}, atual: {}, cfg: {}, ...Mem.le('est', {}) };
 const salva = () => { Mem.poe('est', Est); Mem.poe('geral', Geral); };
 const hoje = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -2953,6 +2956,7 @@ function sequencia() { let n = 0; const d = new Date(); if (!Est.dias[hoje(d)]) 
 const cfgNivel = (ex, i) => ({ ...ex.padrao, ...ex.niveis[i][1] });
 const nivelDe = ex => limita(Est.atual[ex.id] ?? 0, -1, ex.niveis.length - 1); // -1 = personalizado
 // tamanho: cada nível tem uma medida base, esticada pelo ajuste "Tamanho dos exercícios"
+const ehDitado = ex => !!ex && (ex.fam === 5 || ex.id === 'ritmo');
 const TAMS = ['curto', 'medio', 'longo'];
 const dobra = m => [m, m * 2, m * 4], soma = m => [m, m + 2, m + 4];
 const TAM = { ritmo: ['comp', dobra], melodia: ['comp', dobra], duasvozes: ['comp', m => [m, m * 2, m === 4 ? 12 : m * 4]], bater: ['comp', dobra], quatrovozes: ['n', m => m === 6 ? [6, 8, 12] : [4, 8, 12]], eco: ['n', soma], doze: ['n', m => ({ 4: [4, 8, 12], 6: [6, 12, 18], 8: [8, 16, 24], 12: [12, 12, 24] })[m]], progressoes: ['n', soma], popular: ['n', soma], graus: ['n', m => m < 3 ? [m, m, m] : m === 3 ? [3, 5, 7] : [5, 8, 10]], funcoes: ['n', m => m < 3 ? [m, m, m] : m === 3 ? [3, 4, 6] : [5, 6, 8]] };
@@ -2960,7 +2964,7 @@ const estica = (ex, c, tam = Geral.tam) => { const t = TAM[ex.id]; return t ? { 
 const cfgDe = (ex, tam) => nivelDe(ex) < 0 ? { ...ex.padrao, ...(Est.cfg[ex.id] || {}) } : estica(ex, cfgNivel(ex, nivelDe(ex)), tam);
 const medida = (ex, c) => { const t = TAM[ex.id]; if (!t || c[t[0]] < 2) return ''; const v = c[t[0]]; return v + (t[0] === 'comp' ? ' compassos' : ['eco', 'doze', 'graus'].includes(ex.id) ? ' notas' : ' acordes'); };
 // ditado longo leva mais tempo: o treino pede menos perguntas
-const totalDe = (ex, c) => { const g = Geral.total; if (!g) return 999; const k = TAM[ex.id] && medida(ex, c) ? (t => t[0] === 'comp' ? (c.comp > 4 ? .3 : c.comp > 2 ? .5 : 1) : ex.fam === 5 && c.n > 6 ? .5 : 1)(TAM[ex.id]) : 1; return Math.max(3, Math.round(g * k)); };
+const totalDe = (ex, c) => { if (Geral.pergs !== 'auto') return Geral.pergs || 999; const k = TAM[ex.id] && medida(ex, c) ? (t => t[0] === 'comp' ? (c.comp > 4 ? .3 : c.comp > 2 ? .5 : 1) : ex.fam === 5 && c.n > 6 ? .5 : 1)(TAM[ex.id]) : 1; return Math.max(3, Math.round(10 * k)); };
 // sorteia de novo quando a pergunta já apareceu há pouco, e varia um pouco o andamento
 const Vistas = Mem.le('vistas', {});
 function geraNova(ex, cfg) {
@@ -3653,8 +3657,8 @@ class Treino {
     m.innerHTML = '<i class="fio"></i>' + faixa(o.total).map(k => k < res.length ? svgGlifo(res[k].ok ? 'se' : 'mi', 9.5, res[k].ok ? 'sim' : 'nao') : `<b class="${k === res.length ? 'agora' : ''}"></b>`).join(''); m.setAttribute('aria-label', `Pergunta ${Math.min(res.length + 1, o.total)} de ${o.total}, ${res.filter(r => r.ok).length} certas`);
   }
   proxima(primeira) {
-    if (this.i >= this.o.total) return this.fim(); clearTimeout(this.tauto); clearTimeout(this.tsom); Som.para(); Mic.para(); Som.escolhe();
-    const q = this.q = this.o.pergunta(this.i); this.fase = 'pergunta'; this.explora = false; this.t0 = Date.now(); this.tent = 0; this.prim = null; this.resp = null; this.dado = null; this.no.className = `treino f${q.fam ?? this.o.fam} t-${q.tipo}`; if (q.rotulo) $('.nivel', this.no).textContent = q.rotulo;
+    if (this.i >= this.o.total) return this.fim(); clearTimeout(this.tauto); clearTimeout(this.tsom); Som.para(); Mic.para();
+    const q = this.q = this.o.pergunta(this.i); if (Geral.troca && ehDitado(EX[q.ex || this.o.ex])) Som.alterna(); else Som.escolhe(); this.fase = 'pergunta'; this.explora = false; this.t0 = Date.now(); this.tent = 0; this.prim = null; this.resp = null; this.dado = null; this.no.className = `treino f${q.fam ?? this.o.fam} t-${q.tipo}`; if (q.rotulo) $('.nivel', this.no).textContent = q.rotulo;
     this.marcha(); this.titulo(q.pergunta, q.sub); this.aoVaga = null; Tipos[q.tipo].abre(this, q); corBarra();
     this.tsom = setTimeout(() => this.ouvir(), primeira ? 380 : 180);
   }
@@ -3852,7 +3856,7 @@ function abreMistura({ titulo, ordem, tam, recomeca }) {
   new Treino({ ex: null, fam: EX[ordem[0]].fam, titulo, rotulo: '', total: ordem.length, pergunta: i => { const id = ordem[i % ordem.length], ex = EX[id]; return { ex: id, fam: ex.fam, rotulo: ex.nome, ...geraNova(ex, cfgDe(ex, tam)) }; }, recomeca });
 }
 function abreFamilia(f) {
-  const ids = EXS.filter(e => e.fam === f && !e.mic).map(e => e.id), n = Geral.total || 40; abreMistura({ titulo: FAM[f], ordem: alterna(ids, f === 5 ? Math.max(3, Math.ceil(n / 2)) : n), recomeca: () => abreFamilia(f) });
+  const ids = EXS.filter(e => e.fam === f && !e.mic).map(e => e.id), n = Geral.pergs === 'auto' ? (f === 5 ? 5 : 10) : Geral.pergs || 40; abreMistura({ titulo: FAM[f], ordem: alterna(ids, n), recomeca: () => abreFamilia(f) });
 }
 
 // ===== Navegação de baixo =====
@@ -3865,7 +3869,7 @@ const cenaCapa = (W, H) => { const sp = Math.min(W < 560 ? 23 : 30, H / 7.9), f 
 function telaInicio() {
   const seq = sequencia(), hj = Est.dias[hoje()], pauta = h('div.pauta.viva'), no = h('main.inicio', {},
     h('section.capa', { 'data-cor': 1 }, h('div.capatopo', {}, h('h1', {}, 'Tímpano'), seq > 1 ? h('span.seq', {}, `${seq} dias seguidos`) : null), pauta, h('div.hoje', {}, h('div', {}, h('h2', {}, hj ? 'Mais uma rodada?' : 'Treino de hoje'), h('p', {}, hj ? `Hoje você já respondeu ${hj[0]} ${hj[0] === 1 ? 'pergunta' : 'perguntas'}.` : 'Dez perguntas variadas')), h('button.bt.clara', { onclick: abreDia }, 'Começar')), EX[Est.ult] ? h('button.segue', { onclick: () => abreEx(Est.ult) }, h('span', {}, 'Continuar: ', h('b', {}, EX[Est.ult].nome)), h('span', { html: ic('toca') })) : null),
-    ...[1, 2, 3, 4, 5].map(f => h('section.faixa.f' + f + (Rolagem.fam === f ? '.aberta' : ''), {}, h('h2', {}, h('button.abre', { 'aria-expanded': '' + (Rolagem.fam === f), 'aria-controls': 'fam' + f, onclick: ev => abreFaixa(f, ev.currentTarget.closest('.faixa')) }, h('span.nm', {}, h('b', {}, FAM[f]), h('span', {}, RESUMO[f])), h('i.seta', { 'aria-hidden': 'true' }))), h('ul#fam' + f, { hidden: Rolagem.fam !== f }, h('li', {}, h('button', { onclick: ev => { expande(ev.currentTarget.closest('.faixa')); abreFamilia(f); } }, h('span.nm', {}, h('b', {}, 'Misturar tudo'), h('span', {}, 'Um exercício diferente a cada pergunta')), h('span.nv', { html: ic('mist') }))), EXS.filter(e => e.fam === f).map(e => { const n = nivelDe(e); return h('li', {}, h('button', { onclick: ev => { expande(ev.currentTarget.closest('.faixa')); abreEx(e.id); } }, h('span.nm', {}, h('b', {}, e.nome), h('span', {}, e.desc)), h('span.nv', {}, n < 0 ? 'Seu nível' : `Nível ${n + 1}`, h('small', {}, n < 0 ? 'personalizado' : `de ${e.niveis.length}`)))); })))),
+    ...[1, 2, 3, 4, 5].map(f => h('section.faixa.f' + f + (Rolagem.fam === f ? '.aberta' : ''), {}, h('h2', {}, h('button.abre', { 'aria-expanded': '' + (Rolagem.fam === f), 'aria-controls': 'fam' + f, onclick: ev => abreFaixa(f, ev.currentTarget.closest('.faixa')) }, h('span.nm', {}, h('b', {}, FAM[f]), h('span', {}, RESUMO[f])), h('i.seta', { 'aria-hidden': 'true' }))), h('ul#fam' + f, { hidden: Rolagem.fam !== f }, linhaOpcoes(f), h('li', {}, h('button', { onclick: ev => { expande(ev.currentTarget.closest('.faixa')); abreFamilia(f); } }, h('span.nm', {}, h('b', {}, 'Misturar tudo'), h('span', {}, 'Um exercício diferente a cada pergunta')), h('span.nv', { html: ic('mist') }))), EXS.filter(e => e.fam === f).map(e => { const n = nivelDe(e); return h('li', {}, h('button', { onclick: ev => { expande(ev.currentTarget.closest('.faixa')); abreEx(e.id); } }, h('span.nm', {}, h('b', {}, e.nome), h('span', {}, e.desc)), h('span.nv', {}, n < 0 ? 'Seu nível' : `Nível ${n + 1}`, h('small', {}, n < 0 ? 'personalizado' : `de ${e.niveis.length}`)))); })))),
     faixaInstala(), nav('treinar'));
   const t = { pronta() {
     this.p = new Palco(pauta, { cores: CORES5, larg: 1120 }); this.p.mostra(cenaCapa); const p = this.p; [0, 1, 2, 3, 4].forEach(i => setTimeout(() => !p.morto && p.puxa(i, .3 + i * .1, i % 2 ? -1.1 : 1.1), 260 + i * 90));
@@ -3896,11 +3900,24 @@ function folha(titulo, corpo, { rodape, aoFechar } = {}) {
   const el = h('div.folha', { role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo }, h('div.veu', { onclick: () => f() }), h('div.cx', {}, h('div.cab', {}, h('h2', {}, titulo), h('button.ib', { 'aria-label': 'Fechar', html: ic('x'), onclick: () => f() })), h('div.rol', {}, corpo), rodape ? h('div.rod', {}, rodape(f)) : null)); document.body.append(el); document.addEventListener('keydown', esc, true); $('.ib', el).focus({ preventScroll: true }); return f;
 }
 function folhaNiveis(ex, aoEscolher) {
-  Som.para(); const at = nivelDe(ex), ns = Est.niveis[ex.id] || {}; let f;
-  const linha = (i, r, res) => h('button.nlin', { 'aria-current': i === at ? 'true' : null, onclick: () => { Est.atual[ex.id] = i; salva(); f(); aoEscolher(); } }, h('span', {}, h('b', {}, `Nível ${i + 1}`), ` ${r}`, TAM[ex.id] && medida(ex, estica(ex, cfgNivel(ex, i))) ? h('span.med', {}, medida(ex, estica(ex, cfgNivel(ex, i)))) : null), res != null ? h('small' + (res >= 80 ? '.ok' : ''), {}, `${res}%`) : null);
-  f = folha(ex.nome, [h('p.guia', {}, GUIA[ex.id]), TAM[ex.id] ? h('fieldset.tam', {}, h('legend', {}, 'Tamanho'), chips(TAMOPS, v => Geral.tam === v, v => { if (v === Geral.tam) return; Geral.tam = v; salva(); f(); if (at < 0) Est.atual[ex.id] = 0; aoEscolher(); })) : null, h('div.niveis', {}, ex.niveis.map(([r], i) => linha(i, r, ns[i]))), h('button.nlin.custom', { 'aria-current': at < 0 ? 'true' : null, onclick: () => { f(); folhaCustom(ex, aoEscolher); } }, h('span', {}, h('b', {}, 'Personalizar'), ' Escolha você mesmo o que treinar'))]); setTimeout(() => { const l = $('.nlin[aria-current]'), r = $('.folha .rol'); if (l && r && l.offsetTop + l.offsetHeight > r.scrollTop + r.clientHeight) l.scrollIntoView({ block: 'center' }); }, 30);
+  Som.para(); const at = nivelDe(ex), ns = Est.niveis[ex.id] || {}; let f, mudou = false;
+  const linha = (i, r, res) => h('button.nlin', { 'aria-current': i === at ? 'true' : null, onclick: () => { Est.atual[ex.id] = i; salva(); mudou = false; f(); aoEscolher(); } }, h('span', {}, h('b', {}, `Nível ${i + 1}`), ` ${r}`, TAM[ex.id] && medida(ex, estica(ex, cfgNivel(ex, i))) ? h('span.med', { 'data-i': i }, medida(ex, estica(ex, cfgNivel(ex, i)))) : null), res != null ? h('small' + (res >= 80 ? '.ok' : ''), {}, `${res}%`) : null);
+  f = folha(ex.nome, [h('p.guia', {}, GUIA[ex.id]), opcoesTreino({ tam: at >= 0 && TAM[ex.id], troca: ehDitado(ex), aoMudar: () => { mudou = true; $$('.niveis .med').forEach(x => { x.textContent = medida(ex, estica(ex, cfgNivel(ex, +x.dataset.i))); }); } }), h('div.niveis', {}, ex.niveis.map(([r], i) => linha(i, r, ns[i]))), h('button.nlin.custom', { 'aria-current': at < 0 ? 'true' : null, onclick: () => { mudou = false; f(); folhaCustom(ex, aoEscolher); } }, h('span', {}, h('b', {}, 'Personalizar'), ' Escolha você mesmo o que treinar'))], { aoFechar: () => { if (mudou) aoEscolher(); } }); setTimeout(() => { const l = $('.nlin[aria-current]'), r = $('.folha .rol'); if (l && r && l.offsetTop + l.offsetHeight > r.scrollTop + r.clientHeight) l.scrollIntoView({ block: 'center' }); }, 30);
 }
-const TAMOPS = [['curto', 'Curto'], ['medio', 'Médio'], ['longo', 'Longo']];
+const TAMOPS = [['curto', 'Curto'], ['medio', 'Médio'], ['longo', 'Longo']], PERGOPS = [['auto', 'Automático'], [3, '3'], [5, '5'], [10, '10'], [20, '20'], [0, 'Sem fim']];
+// tamanho, número de perguntas e troca de som: ficam junto dos exercícios, não nos Ajustes
+function opcoesTreino({ tam, troca, aoMudar }) {
+  const no = h('div.form.opc'), muda = (k, v) => { if (Geral[k] === v) return; Geral[k] = v; salva(); pinta(); aoMudar?.(); };
+  const pinta = () => no.replaceChildren(...[tam ? h('fieldset', {}, h('legend', {}, 'Tamanho'), chips(TAMOPS, v => Geral.tam === v, v => muda('tam', v))) : null,
+    h('fieldset', {}, h('legend', {}, 'Perguntas por treino'), tam ? h('p.dica', {}, 'No automático são 10, ou menos quando o exercício é longo.') : null, chips(PERGOPS, v => Geral.pergs === v, v => muda('pergs', v))),
+    troca ? h('label.liga', {}, h('input', { type: 'checkbox', checked: Geral.troca, onchange: e => muda('troca', e.target.checked) }), h('span', {}, 'Trocar de instrumento a cada ditado')) : null].filter(Boolean));
+  pinta(); return no;
+}
+const resumoOpcoes = tam => [tam ? `Tamanho ${Geral.tam === 'medio' ? 'médio' : Geral.tam}` : '', Geral.pergs === 'auto' ? 'perguntas no automático' : Geral.pergs ? `${Geral.pergs} perguntas` : 'perguntas sem fim'].filter(Boolean).join(', ');
+function linhaOpcoes(f) {
+  const exs = EXS.filter(e => e.fam === f), tam = exs.some(e => TAM[e.id]), txt = h('span', { 'data-tam': tam }, maiuscula(resumoOpcoes(tam)));
+  return h('li.ops', {}, h('button', { onclick: () => folha(FAM[f], opcoesTreino({ tam, troca: exs.some(ehDitado), aoMudar: () => $$('.ops span').forEach(x => { x.textContent = maiuscula(resumoOpcoes(x.hasAttribute('data-tam'))); }) }), { rodape: fecha => h('button.bt.cheia', { onclick: () => fecha() }, 'Pronto') }) }, txt, h('b', {}, 'Mudar')));
+}
 const chips = (ops, on, f, figs) => h('div.chips' + (figs ? '.figs' : ''), { role: 'group' }, ops.map(([v, r]) => h('button.chip', { 'aria-pressed': '' + !!on(v), 'aria-label': figs ? NOMEFIG[v] : null, html: figs ? miniFig(v) : r, onclick: () => f(v) })));
 function folhaCustom(ex, aoEscolher) {
   const c = JSON.parse(JSON.stringify({ ...ex.padrao, ...cfgDe(ex) })), corpo = h('div.form');
@@ -3980,7 +3997,7 @@ function aplicaTema() { const r = document.documentElement; if (Geral.tema === '
 function telaAjustes() {
   const y = scrollY, g = (k, r, ops, nota) => h('fieldset', {}, h('legend', {}, r), nota ? h('p.dica', {}, nota) : null, chips(ops, v => Geral[k] === v, v => { Geral[k] = v; salva(); if (k === 'tema') aplicaTema(); if (k === 'inst') { Som.escolhe(); Som.toca(arpeja([N(0), N(2), N(4), N(7)], { passo: .22, d: 2 }).map(({ i, ...e }) => e)); } const s = scrollY; telaAjustes(); scrollTo(0, s); })), l = (k, r) => h('label.liga', {}, h('input', { type: 'checkbox', checked: Geral[k], onchange: e => { Geral[k] = e.target.checked; salva(); if (k === 'vibra') vibra(20); } }), h('span', {}, r));
   const tocando = Som.agora; const no = h('main.pagina', {}, h('header.titulo', { 'data-cor': 1 }, h('h1', {}, 'Ajustes')), h('div.form', {},
-    g('inst', 'Instrumento', [...Object.entries(INSTR), ['sorteio', 'Sortear a cada pergunta']]), g('entrada', 'Escrever notas com', [['teclado', 'Teclado'], ['violao', 'Violão']]), g('nomes', 'Nome das notas', [['dore', 'Dó Ré Mi'], ['cde', 'C D E']]), g('tam', 'Tamanho dos exercícios', TAMOPS, 'Vale para ditados, sequências e progressões.'), g('total', 'Perguntas por treino', [[5, '5'], [10, '10'], [20, '20'], [0, 'Sem fim']], 'Nos ditados longos o treino tem menos perguntas.'), g('tema', 'Aparência', [['auto', 'Igual ao aparelho'], ['claro', 'Clara'], ['escuro', 'Escura']]), l('auto', 'Ir para a próxima sozinho quando eu acertar'), l('vibra', 'Vibrar ao responder'),
+    g('inst', 'Instrumento', [...Object.entries(INSTR), ['sorteio', 'Sortear a cada pergunta']], 'Os ditados trocam de instrumento sozinhos. Para desligar, use Mudar dentro de Ditados.'), g('entrada', 'Escrever notas com', [['teclado', 'Teclado'], ['violao', 'Violão']]), g('nomes', 'Nome das notas', [['dore', 'Dó Ré Mi'], ['cde', 'C D E']]), g('tema', 'Aparência', [['auto', 'Igual ao aparelho'], ['claro', 'Clara'], ['escuro', 'Escura']]), l('auto', 'Ir para a próxima sozinho quando eu acertar'), l('vibra', 'Vibrar ao responder'),
     h('fieldset', {}, h('legend', {}, 'Sem internet'), h('p#offl.dica', {}, textoOffline()), Inst.site ? h('button.bt.fraca', { onclick: folhaInstala }, 'Instalar no celular') : null, h('button.bt.fraca', { onclick: folhaSemSom }, 'Estou sem som')),
     h('details.cred', {}, h('summary', {}, 'Créditos e licenças'), h('p', {}, 'Piano: Salamander Grand Piano V3, de Alexander Holm (CC BY 3.0). Violão: tonejs-instruments (CC BY 3.0). Cordas, clarinete, fagote, órgão e percussão: VS Chamber Orchestra Community Edition, da Versilian Studios, com órgão gravado por Simon Dalzell (CC0). Voz do modo fone: faber, do projeto Piper (CC0). Todas as amostras foram cortadas, afinadas e niveladas para o app. Símbolos musicais: Bravura, da Steinberg. Letras: Besley e Instrument Sans. As três fontes usam a licença SIL OFL 1.1. QR code: qrcode-generator, de Kazuhiko Arase (MIT).'))), nav('aj'));
   Som.agora && 0; const pre = Som.para; if (tocando) Som.para = () => { }; troca(no, {}); Som.para = pre; scrollTo(0, y);
