@@ -2858,11 +2858,23 @@ const Som = (() => {
     }
   }
 
+  // ---- drone: som contínuo que segura a tônica por baixo das notas ----
+  let dr = null, drAlvo = null, drVez = 0; const VOL = { baixo: .14, medio: .27, alto: .44 }, volDrone = () => VOL[Geral.drone] || VOL.medio;
+  function soltaDrone(seg) { if (!dr) return; const x = dr; dr = null; try { const t = x.ctx.currentTime; x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(0, t, seg / 3); x.src.forEach(n => n.stop(t + seg * 2)); } catch (e) { } }
+  async function drone(d) {
+    drAlvo = d; const vez = ++drVez; if (!d) return soltaDrone(.5); if (!ctx) acorda(); const chave = d.m + (d.quinta ? 'q' : ''); if (dr && dr.chave === chave && dr.ctx === ctx) return;
+    const vozes = [['cordas', d.m, .6], ['cordas', d.m + 12, .55], ['orgao', d.m + 12, .16], ...(d.quinta ? [['cordas', d.m + 7, .42]] : [])]; let ps;
+    try { ps = await Promise.all(vozes.map(([i, m]) => prepara([{ m }], i))); } catch (e) { return; }
+    if (vez !== drVez) return; soltaDrone(.9); const c = ctx, t = c.currentTime + .03, g = c.createGain(); g.connect(saida); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volDrone(), t + 1.1);
+    const src = vozes.map(([i, m, v], k) => { const s = notas[i + ':' + perto(ps[k], m)], n = c.createBufferSource(), a = c.createGain(); n.buffer = s.b; n.loop = true; n.loopStart = s.ls; n.loopEnd = s.le; n.playbackRate.value = 2 ** ((m - s.k) / 12); a.gain.value = v; n.connect(a); a.connect(g); n.start(t, s.ini); return n; });
+    dr = { g, src, chave, ctx: c };
+  }
+
   // ---- ao vivo ----
   function cria() {
     // no iPhone, "playback" faz o som sair mesmo com a chave no silencioso
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
-    ctx = new AC({ latencyHint: 'interactive' }); saida = sala(ctx, ctx.destination); barra = null;
+    ctx = new AC({ latencyHint: 'interactive' }); saida = sala(ctx, ctx.destination); barra = null; if (drAlvo) setTimeout(() => drAlvo && drone(drAlvo));
   }
   // precisa rodar dentro do toque do dedo: é o que libera o som no celular
   let falhas = 0;
@@ -2910,6 +2922,7 @@ const Som = (() => {
   // nota avulsa, sem interromper o que está soando
   async function belisca(m, v = .8) { acorda(); const inst = 'violao'; let p; try { p = await prepara([{ m }], inst); } catch (e) { return; } poe(ctx, saida, [{ t: 0, m, d: 2.2, v }], ctx.currentTime + .01, inst, p); }
   const api = {
+    drone, volumeDrone() { if (dr) dr.g.gain.setTargetAtTime(volDrone(), dr.ctx.currentTime, .15); }, get temDrone() { return !!dr; },
     belisca,
     toca, para, acorda, grava, wav, abre, agora: null, aoErro: null, get ctx() { return ctx; },
     // troca de instrumento a cada ditado, passando por todos antes de repetir
@@ -2934,7 +2947,7 @@ const Mem = {
   m: {}, le(k, d) { try { const v = localStorage.getItem('timpano2.' + k); return v ? JSON.parse(v) : d; } catch (e) { return this.m[k] ?? d; } },
   poe(k, v) { this.m[k] = v; try { localStorage.setItem('timpano2.' + k, JSON.stringify(v)); } catch (e) { } }
 };
-const Geral = { inst: 'piano', nomes: 'dore', tema: 'auto', pergs: 'auto', troca: true, tam: 'medio', auto: false, vibra: true, entrada: 'teclado', ...Mem.le('geral', {}) };
+const Geral = { inst: 'piano', nomes: 'dore', tema: 'auto', pergs: 'auto', troca: true, responde: false, drone: 'medio', tam: 'medio', auto: false, vibra: true, entrada: 'teclado', ...Mem.le('geral', {}) };
 if (Geral.total != null) { if (Geral.total !== 10) Geral.pergs = Geral.total; delete Geral.total; } // ajuste antigo
 const Est = { itens: {}, trocas: {}, dias: {}, niveis: {}, atual: {}, cfg: {}, ...Mem.le('est', {}) };
 const salva = () => { Mem.poe('est', Est); Mem.poe('geral', Geral); };
@@ -2959,10 +2972,10 @@ const nivelDe = ex => limita(Est.atual[ex.id] ?? 0, -1, ex.niveis.length - 1); /
 const ehDitado = ex => !!ex && (ex.fam === 5 || ex.id === 'ritmo');
 const TAMS = ['curto', 'medio', 'longo'];
 const dobra = m => [m, m * 2, m * 4], soma = m => [m, m + 2, m + 4];
-const TAM = { ritmo: ['comp', dobra], melodia: ['comp', dobra], duasvozes: ['comp', m => [m, m * 2, m === 4 ? 12 : m * 4]], bater: ['comp', dobra], quatrovozes: ['n', m => m === 6 ? [6, 8, 12] : [4, 8, 12]], eco: ['n', soma], doze: ['n', m => ({ 4: [4, 8, 12], 6: [6, 12, 18], 8: [8, 16, 24], 12: [12, 12, 24] })[m]], progressoes: ['n', soma], popular: ['n', soma], graus: ['n', m => m < 3 ? [m, m, m] : m === 3 ? [3, 5, 7] : [5, 8, 10]], funcoes: ['n', m => m < 3 ? [m, m, m] : m === 3 ? [3, 4, 6] : [5, 6, 8]] };
+const TAM = { ritmo: ['comp', dobra], melodia: ['comp', dobra], duasvozes: ['comp', m => [m, m * 2, m === 4 ? 12 : m * 4]], bater: ['comp', dobra], quatrovozes: ['n', m => m === 6 ? [6, 8, 12] : [4, 8, 12]], eco: ['n', soma], doze: ['n', m => ({ 4: [4, 8, 12], 6: [6, 12, 18], 8: [8, 16, 24], 12: [12, 12, 24] })[m]], progressoes: ['n', soma], popular: ['n', soma], drone: ['n', m => m < 3 ? [m, m, m] : m === 3 ? [3, 5, 7] : [5, 8, 10]], graus: ['n', m => m < 3 ? [m, m, m] : m === 3 ? [3, 5, 7] : [5, 8, 10]], funcoes: ['n', m => m < 3 ? [m, m, m] : m === 3 ? [3, 4, 6] : [5, 6, 8]] };
 const estica = (ex, c, tam = Geral.tam) => { const t = TAM[ex.id]; return t ? { ...c, [t[0]]: t[1](c[t[0]])[TAMS.indexOf(tam)] ?? c[t[0]] } : c; };
 const cfgDe = (ex, tam) => nivelDe(ex) < 0 ? { ...ex.padrao, ...(Est.cfg[ex.id] || {}) } : estica(ex, cfgNivel(ex, nivelDe(ex)), tam);
-const medida = (ex, c) => { const t = TAM[ex.id]; if (!t || c[t[0]] < 2) return ''; const v = c[t[0]]; return v + (t[0] === 'comp' ? ' compassos' : ['eco', 'doze', 'graus'].includes(ex.id) ? ' notas' : ' acordes'); };
+const medida = (ex, c) => { const t = TAM[ex.id]; if (!t || c[t[0]] < 2) return ''; const v = c[t[0]]; return v + (t[0] === 'comp' ? ' compassos' : ['eco', 'doze', 'graus', 'drone'].includes(ex.id) ? ' notas' : ' acordes'); };
 // ditado longo leva mais tempo: o treino pede menos perguntas
 const totalDe = (ex, c) => { if (Geral.pergs !== 'auto') return Geral.pergs || 999; const k = TAM[ex.id] && medida(ex, c) ? (t => t[0] === 'comp' ? (c.comp > 4 ? .3 : c.comp > 2 ? .5 : 1) : ex.fam === 5 && c.n > 6 ? .5 : 1)(TAM[ex.id]) : 1; return Math.max(3, Math.round(10 * k)); };
 // sorteia de novo quando a pergunta já apareceu há pouco, e varia um pouco o andamento
@@ -3388,6 +3401,8 @@ function exProgressao(id, nome, desc, estilo, niveis, padrao) {
   };
 }
 
+// o que cada nota costuma passar contra a tônica parada
+const SENTE = { 1: 'Some dentro do drone: é a casa.', b2: 'Aperta logo acima da tônica e quer descer.', 2: 'Aberta e leve, a um passo de casa.', b3: 'Escura e estável.', 3: 'Clara e estável.', 4: 'Fica suspensa e tende a cair para o 3.', s4: 'Bem no meio da oitava, a mais instável.', 5: 'Firme e aberta, quase tão calma quanto o 1.', b6: 'Pesada, puxa para o 5.', 6: 'Doce e aberta.', b7: 'Relaxada, com cara de blues.', 7: 'Muito tensa, falta um semitom para a tônica.' };
 const EXS = [
   {
     id: 'intervalos', fam: 1, nome: 'Intervalos', desc: 'A distância entre duas notas', padrao: { itens: ['P5', 'P8'], dir: ['asc'], tempo: 1 },
@@ -3421,6 +3436,24 @@ const EXS = [
         return { ...comum, tipo: 'pad', certa: a, teclas: c.crom ? 1 : 0, opcoes: ids.map(g => ({ id: g, r: GRAUS[g][0], h: GRAUS[g][1][1] })), vazia: cenaNotas({ medir: med, clave: escolheClave(med), arm, rots: [''] }), variante: x => ({ evs: segue([p(x)], 1), cena: cenaNotas({ grupos: [{ ps: [p(x)] }], medir: med, clave: escolheClave(med), arm, rots: [GRAUS[x][0]], rot: `Grau ${GRAUS[x][0]}: ${nomeMin(p(x))}` }) }), titulo: x => `Grau ${GRAUS[x][0]}`, detalhe: `${nomeNota(ps[0])}, em ${nomeTom(tom, menor)}.`, aposta: ['Até a tônica', () => segue([p(a), ...cam(a)], .42).map(e => ({ ...e, i: e.i === '0' ? '0' : undefined }))], fala: 'g_' + a };
       }
       return { ...comum, tipo: 'seq', certa, dadas: {}, n: c.n, teclas: c.crom ? 1 : 0, opcoes: ids.map(g => ({ id: g, r: GRAUS[g][0], h: GRAUS[g][1][1] })), minha: l => segue(l.map((g, i) => g ? p(g, i) : t), d), previa: g => semId(segue([p(g)], .8)), chave: g => g, cena: st => cenaGraus({ n: c.n, arm, ps, st, certa }), detalhe: `Em ${nomeTom(tom, menor)}: ${nomes(ps)}.` };
+    }
+  },
+  {
+    id: 'drone', fam: 1, nome: 'Notas sobre o drone', desc: 'Um som contínuo segura a tônica', padrao: { itens: ['1', '5'], n: 1, duas: false, muda: 5, quinta: false, tempo: 1 },
+    niveis: [['Tônica e quinta', {}], ['1, 3 e 5', { itens: ['1', '3', '5'] }], ['Do 1 ao 5', { itens: ['1', '2', '3', '4', '5'] }], ['Escala maior', { itens: DIATONICOS.maior }], ['Escala menor', { itens: DIATONICOS.menor }], ['Frases na escala maior', { itens: DIATONICOS.maior, n: 3 }], ['Frases na escala menor', { itens: DIATONICOS.menor, n: 3 }], ['As doze notas', { itens: ORDEM_GRAUS }], ['As doze, em duas oitavas', { itens: ORDEM_GRAUS, duas: true }], ['Frases com as doze notas', { itens: ORDEM_GRAUS, n: 5, duas: true }]],
+    campos: [{ k: 'itens', r: 'Notas em relação à tônica', t: 'varios', ops: ORDEM_GRAUS.map(g => [g, GRAUS[g][0]]) }, { k: 'n', r: 'Quantas notas', t: 'um', ops: [1, 2, 3, 5, 7, 8, 10].map(x => [x, '' + x]) }, { k: 'muda', r: 'Trocar o tom do drone', t: 'um', ops: [[1, 'A cada pergunta'], [5, 'A cada cinco'], [0, 'Nunca']] }, { k: 'quinta', r: 'Drone com a quinta junto', t: 'liga' }, { k: 'duas', r: 'Usar duas oitavas', t: 'liga' }, C_TEMPO],
+    // o tom fica parado por algumas perguntas, para o ouvido se acomodar nele
+    antes(i, c) { const ch = c.itens.join(); if (this.tom && i && this.ch === ch && !(c.muda && i % c.muda === 0)) return; const ant = this.tom; this.ch = ch; for (let k = 0; k < 20; k++) { this.tom = raizPara(c.itens.map(g => GRAUS[g][1]), 57, 68); const men = c.itens.includes('b3') && !c.itens.includes('3'); if (Math.abs(armadura(this.tom, men)) <= 4 && (!ant || mod(midi(ant) - midi(this.tom), 12))) break; } },
+    gera(c) {
+      if (!this.tom) this.antes(0, c); const t = this.tom, ids = ORDEM_GRAUS.filter(g => c.itens.includes(g)), menor = ids.includes('b3') && !ids.includes('3'), arm = ids.length > 9 ? 0 : limita(armadura(t, menor), -7, 7), d = .85 * c.tempo, certa = [];
+      for (let i = 0; i < c.n; i++) certa.push(sorteia('drone', c.n > 1 && ids.length > 1 ? ids.filter(x => x !== certa[i - 1]) : ids));
+      const alt = certa.map(() => c.duas ? um(c.n > 1 ? [0, 0, 1] : [-1, 0, 0, 1]) : 0), p = (g, i = 0) => oit(sobe(t, GRAUS[g][1]), alt[i] || 0), ps = certa.map(p), med = ids.map(g => p(g)), teclas = ids.length > 7 ? 1 : 0, ops = ids.map(g => ({ id: g, r: GRAUS[g][0], h: GRAUS[g][1][1] }));
+      const comum = { drone: { m: 40 + mod(midi(t) - 40, 12), quinta: c.quinta }, pergunta: c.n > 1 ? 'Quais notas você ouviu?' : 'Que nota é esta?', sub: `O drone é o 1: ${nomeMin(t)}.`, teclas, opcoes: ops, extras: [[T => T.mudo ? 'Ligar drone' : 'Calar drone', null, T => { T.mudo = !T.mudo; Som.drone(T.mudo ? null : T.q.drone); }], ['Devagar', () => segue(ps, d * 1.6)]], toca: () => segue(ps, d, { ult: 2.2 }) };
+      if (c.n === 1) {
+        const a = certa[0], esc = DIATONICOS[menor ? 'menor' : 'maior'].map(g => sobe(oit(t, alt[0]), GRAUS[g][1])).concat(oit(t, alt[0] + 1)), cam = () => { const m = midi(p(a)); return m - midi(oit(t, alt[0])) > 6 ? esc.filter(q => midi(q) > m) : esc.filter(q => midi(q) < m).reverse(); }, clave = escolheClave(med);
+        return { ...comum, tipo: 'pad', certa: a, vazia: cenaNotas({ medir: med, clave, arm, rots: [''] }), variante: x => ({ evs: segue([p(x)], 1.2, { ult: 1.8 }), cena: cenaNotas({ grupos: [{ ps: [p(x)] }], medir: med, clave, arm, rots: [GRAUS[x][0]], rot: `Grau ${GRAUS[x][0]}: ${nomeMin(p(x))}` }) }), titulo: x => `Grau ${GRAUS[x][0]}`, detalhe: `${nomeNota(ps[0])}. ${SENTE[a]}`, aposta: ['Até a tônica', () => segue([p(a), ...cam()], .5).map(e => ({ ...e, i: e.i === '0' ? '0' : undefined }))] };
+      }
+      return { ...comum, tipo: 'seq', certa, dadas: {}, n: c.n, minha: l => segue(l.map((g, i) => g ? p(g, i) : t), d), previa: g => semId(segue([p(g)], .9)), chave: g => g, cena: st => cenaGraus({ n: c.n, arm, ps, st, certa }), detalhe: `${maiuscula(nomes(ps))}.` };
     }
   },
   {
@@ -3589,13 +3622,13 @@ const EXS = [
     gera(c) { const n = c.n, cl = um(c.clave), lo = cl === 'sol' ? 60 : 43, ms = geraSerie(n, lo, lo + 17), p = n > 8 ? n / (n % 6 ? 8 : 6) : 1; return ditado({ rotPartes: 'Trecho', tom: N(0), menor: false, met: { n: n / p, u: 4, num: 4, den: 4 }, comp: p, vozes: [{ cl, notas: ms.map((_, i) => ({ t: i * 4, d: 4, i })) }], certa: ms.map(m => grafia(m, N(0), false)), dadas: { 0: 1 }, arm: 0, k: c.tempo * 1.05, semRitmo: 1, ato: 1, contagem: false, pergunta: 'Escreva as notas', sub: 'Sem tonalidade. A primeira nota já está escrita.', faixas: () => faixaTec(lo - 2, lo + 19) }); }
   }
 ];
-const GUIA = {"intervalos": "Cante a primeira nota em silêncio e conte os degraus da escala até a segunda. Uma canção conhecida ajuda no começo.", "graus": "A cadência fixa o tom no ouvido. Antes de responder, sinta para onde a nota quer ir: o 7 puxa para o 1, o 4 desce para o 3.", "notas": "Guarde a nota de referência e meça a distância até a outra, como nos intervalos.", "afinacao": "Compare o começo das duas notas. Se ficar difícil, toque juntas e procure a ondulação no som.", "canto": "Cantar o que se ouve é um ótimo jeito de fixar. Não precisa de voz bonita, só de nota firme.", "triades": "Ouça primeiro o caráter do acorde. Na dúvida, arpeje e cante a terça.", "tetrades": "Separe em duas perguntas: como é a base de três notas e como é a sétima.", "estendidos": "Preste atenção na nota mais aguda: é ela que traz a cor da 9ª, da 11ª ou da 13ª.", "inversoes": "Cante a nota mais grave e pergunte se ela soa como repouso. Só a fundamental soa.", "escalas": "A 3ª diz se é maior ou menor. Depois, a 2ª, a 4ª, a 6ª e a 7ª entregam o modo.", "funcoes": "São três sensações: a tônica descansa, a subdominante se afasta e a dominante pede a volta.", "cadencias": "Concentre-se nos dois últimos acordes e siga o baixo.", "progressoes": "Siga o baixo primeiro. Depois decida se cada acorde soa maior, menor ou com sétima.", "popular": "Procure blocos prontos, como IIm7 seguido de V7, em vez de um acorde por vez.", "modulacoes": "Segure a tônica do início na cabeça e compare com a do final.", "compasso": "Bata o pé junto com o bumbo e conte quantos pulsos cabem até ele voltar.", "ritmo": "Bata o pulso com a mão e encaixe as figuras em cada tempo. Escreva primeiro os tempos de que você tem certeza.", "bater": "Escute o ritmo inteiro antes de repetir. Um atraso constante, como o do fone sem fio, é descontado.", "eco": "Cante o trecho antes de procurar as notas.", "melodia": "Escreva primeiro a nota inicial e a final de cada compasso. Depois preencha o meio.", "duasvozes": "Ouça uma voz de cada vez. O baixo costuma andar pelas fundamentais dos acordes.", "quatrovozes": "Escreva as vozes de fora, o baixo e o soprano, antes das de dentro.", "doze": "Sem tom para se apoiar, meça cada intervalo a partir da nota anterior."};
+const GUIA = {"intervalos": "Cante a primeira nota em silêncio e conte os degraus da escala até a segunda. Uma canção conhecida ajuda no começo.", "graus": "A cadência fixa o tom no ouvido. Antes de responder, sinta para onde a nota quer ir: o 7 puxa para o 1, o 4 desce para o 3.", "drone": "Não conte degraus: deixe o drone soar e perceba se a nota descansa, brilha, pesa ou pede para andar. Com fone fica bem mais fácil.", "notas": "Guarde a nota de referência e meça a distância até a outra, como nos intervalos.", "afinacao": "Compare o começo das duas notas. Se ficar difícil, toque juntas e procure a ondulação no som.", "canto": "Cantar o que se ouve é um ótimo jeito de fixar. Não precisa de voz bonita, só de nota firme.", "triades": "Ouça primeiro o caráter do acorde. Na dúvida, arpeje e cante a terça.", "tetrades": "Separe em duas perguntas: como é a base de três notas e como é a sétima.", "estendidos": "Preste atenção na nota mais aguda: é ela que traz a cor da 9ª, da 11ª ou da 13ª.", "inversoes": "Cante a nota mais grave e pergunte se ela soa como repouso. Só a fundamental soa.", "escalas": "A 3ª diz se é maior ou menor. Depois, a 2ª, a 4ª, a 6ª e a 7ª entregam o modo.", "funcoes": "São três sensações: a tônica descansa, a subdominante se afasta e a dominante pede a volta.", "cadencias": "Concentre-se nos dois últimos acordes e siga o baixo.", "progressoes": "Siga o baixo primeiro. Depois decida se cada acorde soa maior, menor ou com sétima.", "popular": "Procure blocos prontos, como IIm7 seguido de V7, em vez de um acorde por vez.", "modulacoes": "Segure a tônica do início na cabeça e compare com a do final.", "compasso": "Bata o pé junto com o bumbo e conte quantos pulsos cabem até ele voltar.", "ritmo": "Bata o pulso com a mão e encaixe as figuras em cada tempo. Escreva primeiro os tempos de que você tem certeza.", "bater": "Escute o ritmo inteiro antes de repetir. Um atraso constante, como o do fone sem fio, é descontado.", "eco": "Cante o trecho antes de procurar as notas.", "melodia": "Escreva primeiro a nota inicial e a final de cada compasso. Depois preencha o meio.", "duasvozes": "Ouça uma voz de cada vez. O baixo costuma andar pelas fundamentais dos acordes.", "quatrovozes": "Escreva as vozes de fora, o baixo e o soprano, antes das de dentro.", "doze": "Sem tom para se apoiar, meça cada intervalo a partir da nota anterior."};
 const EX = Object.fromEntries(EXS.map(e => [e.id, e]));
 // nome da distância entre a referência e a nota
 function INTDE(h) { const k = Object.keys(INT).find(x => INT[x].i[1] === Math.abs(h)); return h === 0 ? 'A mesma altura' : k ? `${INT[k].n} ${h > 0 ? 'acima' : 'abaixo'}` : `${semis(Math.abs(h))} ${h > 0 ? 'acima' : 'abaixo'}`; }
 // graus em sequência: pauta com o número embaixo de cada nota
 function cenaGraus({ n, arm, ps, st, certa }) {
-  const cl = escolheClave(ps);
+  const cl = escolheClave(ps) === "fa" ? "fa" : "sol";
   return (W, H) => {
     const cab = 3.4 + Math.abs(arm) + 1, t = Math.max(2.2, 1.4 - Math.min(...ps.map(p => yEsp(p.s, cl)))), b = Math.max(1.8, Math.max(...ps.map(p => yEsp(p.s, cl))) - 4 + 1.4), alt = t + 4 + b + 3 + (st.ver ? 1.8 : 0), sp = Math.min(maxSp(W), H / alt, W / (cab + n * 3.4)), f = new Folha(W, H, sp), y0 = (H - alt * sp) / 2 + t * sp, P = f.pauta(y0, cl), x0 = f.cabeca(P, arm) + .6 * sp, cw = Math.min((W - x0 - .6 * sp) / n, 8 * sp), est = {}; f.rot = st.ver ? 'Notas tocadas' : 'Graus a completar';
     for (let i = 0; i < n; i++) { const cx = x0 + (i + .5) * cw, yr = y0 + (4 + b + 1.2) * sp, px = Math.max(17, 1.35 * sp); if (!st.ver) f.vaga(i, cx - cw / 2 + 2, y0 - 1.4 * sp, cw - 4, (4 + b + 4.4) * sp); if (st.ver) f.bloco(P, [ps[i]], cx - .85 * sp, arm, est, { id: i, o: i }); const r = st.resp[i]; f.t(r ? GRAUS[r][0] : '?', cx, yr, px, { al: 'center', pe: 700, c: st.marcas ? (st.marcas[i] ? 'ok' : 'mal') : r ? '' : 'fraco' }); if (st.ver && st.marcas && !st.marcas[i]) f.t(GRAUS[certa[i]][0], cx, yr + 1.8 * sp, px, { al: 'center', pe: 700 }); }
@@ -3650,7 +3683,7 @@ class Treino {
       h('section.mesa'), h('footer.pe'));
     troca(this.no, this); this.palco = new Palco($('.pauta', this.no), { aoVaga: i => this.aoVaga?.(i), aoPalco: () => this.ouvir() }); this.proxima(true);
   }
-  fecha() { this.palco?.fecha(); Mic.fecha(); clearTimeout(this.tauto); clearTimeout(this.tsom); }
+  fecha() { this.palco?.fecha(); Mic.fecha(); Som.drone(null); clearTimeout(this.tauto); clearTimeout(this.tsom); }
   sai() { if (this.res.length && this.i < this.o.total) return this.fim(); telaInicio(); }
   marcha() {
     const { o, res } = this, m = $('.marcha', this.no); if (o.total === TOTAL_LIVRE) { const n = res.filter(r => r.ok).length; m.innerHTML = `<span class="solto">${res.length ? `${n} de ${res.length}` : 'Treino livre'}</span>`; m.setAttribute('aria-label', `${n} certas de ${res.length}`); return; }
@@ -3660,12 +3693,13 @@ class Treino {
     if (this.i >= this.o.total) return this.fim(); clearTimeout(this.tauto); clearTimeout(this.tsom); Som.para(); Mic.para();
     const q = this.q = this.o.pergunta(this.i); if (Geral.troca && ehDitado(EX[q.ex || this.o.ex])) Som.alterna(); else Som.escolhe(); this.fase = 'pergunta'; this.explora = false; this.t0 = Date.now(); this.tent = 0; this.prim = null; this.resp = null; this.dado = null; this.no.className = `treino f${q.fam ?? this.o.fam} t-${q.tipo}`; if (q.rotulo) $('.nivel', this.no).textContent = q.rotulo;
     this.marcha(); this.titulo(q.pergunta, q.sub); this.aoVaga = null; Tipos[q.tipo].abre(this, q); corBarra();
-    this.tsom = setTimeout(() => this.ouvir(), primeira ? 380 : 180);
+    const entra = q.drone && !this.mudo && this.tomDrone !== q.drone.m; this.tomDrone = q.drone?.m; Som.drone(q.drone && !this.mudo ? q.drone : null); // tom novo: o drone entra antes da nota
+    this.tsom = setTimeout(() => this.ouvir(), entra ? 1900 : primeira ? 380 : 180);
   }
   titulo(t, s, cls = '') { const a = $('#perg', this.no), b = $('#sub', this.no); a.innerHTML = t; a.className = cls; b.innerHTML = s || ''; }
   // ---- tocador ----
   tocador(extras = this.q.extras || [], partes = this.q.partes) {
-    const daqui = this.q.daqui, t = $('.tocador', this.no), bt = ([r, f]) => h('button.lado', { onclick: () => this.som(f()) }, r), muitos = extras.length + (partes ? partes.length : 0) > 2; t.className = 'tocador' + (muitos ? ' cheio' : '');
+    const daqui = this.q.daqui, t = $('.tocador', this.no), bt = ([r, f, acao]) => typeof r === 'function' ? h('button.lado', { onclick: e => { acao(this); e.currentTarget.textContent = r(this); } }, r(this)) : h('button.lado', { onclick: () => this.som(f()) }, r), muitos = extras.length + (partes ? partes.length : 0) > 2; t.className = 'tocador' + (muitos ? ' cheio' : '');
     this.play = h('button.play', { 'aria-label': 'Ouvir', onclick: () => Som.agora ? Som.para() : this.ouvir() }); this.playIcone();
     if (muitos) t.replaceChildren(this.play, h('div.fila', {}, daqui ? h('button.lado', { onclick: () => this.som(daqui(this)) }, 'Este compasso') : null, partes ? h('span.comp', {}, h('span', {}, this.q.rotPartes || (partes.some(p => p[0].includes('–')) ? 'Compassos' : 'Compasso')), partes.map(([r, f]) => h('button.lado.num', { 'aria-label': 'Ouvir ' + r, onclick: () => this.som(f()) }, r))) : null, extras.map(bt)));
     else t.replaceChildren(extras[0] ? bt(extras[0]) : h('span'), this.play, extras[1] ? bt(extras[1]) : h('span'));
@@ -3724,7 +3758,7 @@ const Tipos = {
     responde(T, q, id) {
       T.dado = id; T.fase = 'fim'; const ok = id === q.certa; T.registra(ok, { dado: id }); T.revela = true; T.titulo(ok ? q.titulo(q.certa) : `Era ${artigoMin(q.titulo(q.certa))}`, q.detalhe, ok ? 'bom' : 'ruim'); T.palco.mostra(q.variante(q.certa).cena, { nasce: 1 }); this.pinta(T, q); T.q.toca = () => q.variante(q.certa).evs; if (q.aposta) T.tocador([...(q.extras || []).slice(0, 1), q.aposta]);
       const comp = !ok && id != null ? h('button.bt.fraca', { onclick: () => { T.titulo(`A sua: ${artigoMin(q.titulo(id))}`, ''); const v = q.variante(id); T.palco.mostra(v.cena, { nasce: 1 }); T.som(v.evs, { revela: true, aoFim: () => setTimeout(() => { if (T.q !== q || T.fase !== 'fim') return; T.titulo(`A certa: ${artigoMin(q.titulo(q.certa))}`, q.detalhe); const w = q.variante(q.certa); T.palco.mostra(w.cena, { nasce: 1 }); T.som(w.evs, { revela: true }); }, 350) }); } }, 'Comparar as duas') : null;
-      T.rodape(comp, T.botaoSeguir()); if (!ok) T.tsom = setTimeout(() => T.q === q && T.som(q.variante(q.certa).evs, { revela: true }), 420); T.autoSegue(ok);
+      T.rodape(comp, T.botaoSeguir()); if (!ok && Geral.responde) T.tsom = setTimeout(() => T.q === q && T.som(q.variante(q.certa).evs, { revela: true }), 420); T.autoSegue(ok);
     }
   },
   // ---- sequência de graus, acordes ou funções ----
@@ -3733,14 +3767,14 @@ const Tipos = {
     estado(T, ver) { return { resp: T.resp, sel: T.fase === 'fim' ? -1 : T.sel, marcas: T.marcas, ver }; },
     pinta(T, q) {
       T.palco.mostra(q.cena(this.estado(T, T.fase === 'fim')), T.fase === 'fim' && !T.nasceu ? (T.nasceu = 1, { nasce: 1 }) : {}); if (T.fase === 'fim') return; T.nasceu = 0;
-      $('.mesa', T.no).replaceChildren(grade(q.opcoes, { colunas: q.colunas, teclas: q.teclas, porFuncao: q.porFuncao, aoTocar: id => { if (T.sel < 0) return; T.marcas = null; T.resp[T.sel] = id; if (q.previa) T.som(q.previa(id), { revela: false }); const p = T.resp.findIndex((x, i) => x === null && i > T.sel); T.sel = p < 0 ? T.resp.indexOf(null) : p; this.pinta(T, q); } })); this.pe(T, q);
+      $('.mesa', T.no).replaceChildren(grade(q.opcoes, { colunas: q.colunas, teclas: q.teclas, porFuncao: q.porFuncao, aoTocar: id => { if (T.sel < 0) return; T.marcas = null; T.resp[T.sel] = id; if (q.previa && Geral.responde) T.som(q.previa(id), { revela: false }); const p = T.resp.findIndex((x, i) => x === null && i > T.sel); T.sel = p < 0 ? T.resp.indexOf(null) : p; this.pinta(T, q); } })); this.pe(T, q);
     },
     pe(T, q) { const cheio = !T.resp.includes(null); T.rodape(h('button.ibt#apaga', { 'aria-label': 'Apagar', html: ic('apaga'), onclick: () => { T.marcas = null; let i = T.sel < 0 ? T.resp.length - 1 : T.resp[T.sel] != null ? T.sel : T.sel - 1; while (i >= 0 && (q.dadas[i] || T.resp[i] == null)) i--; if (i >= 0) { T.resp[i] = null; T.sel = i; this.pinta(T, q); } } }), T.tent ? h('button.bt.fraca', { onclick: () => this.fecha(T, q, false) }, 'Ver a resposta') : q.minha ? h('button.bt.fraca', { onclick: () => T.som(q.minha(T.resp), { revela: false }) }, 'Ouvir a minha') : T.naoSei(() => { T.marcas = T.resp.map((x, i) => x === q.certa[i]); this.fecha(T, q, false); }), h('button.bt.cheia#conf', { disabled: !cheio, onclick: () => this.confere(T, q) }, 'Conferir')); },
     confere(T, q) {
       T.marcas = T.resp.map((x, i) => x === q.certa[i]); const ok = T.marcas.every(Boolean); T.primeira(T.marcas.filter((_, i) => !q.dadas[i])); if (!T.tent) q.certa.forEach((g, i) => { if (!q.dadas[i]) anota(q.ex || T.o.ex, q.chave(g), T.marcas[i], T.resp[i]); });
       if (ok || T.tent >= 1) return this.fecha(T, q, ok); T.tent++; T.sel = T.marcas.indexOf(false); const e = T.marcas.filter(x => !x).length; T.titulo('Quase', `${e === 1 ? 'Uma posição está errada' : `${e} posições estão erradas`}. Corrija e confira de novo.`, 'ruim'); vibra([20, 40, 20]); this.pinta(T, q); T.marcasVis = 1;
     },
-    fecha(T, q, ok) { T.fase = 'fim'; const de1 = T.valeu(ok); T.registra(de1, { soma: false }); T.revela = true; T.titulo(ok ? (T.tent ? 'Certo na segunda tentativa' : 'Tudo certo') : 'A resposta', T.placar() + (q.detalhe || ''), ok ? 'bom' : 'ruim'); T.nasceu = 0; this.pinta(T, q); $('.mesa', T.no).replaceChildren(); T.rodape(q.minha && !ok ? h('button.bt.fraca', { onclick: () => T.som(q.minha(T.resp), { revela: true }) }, 'Ouvir a minha') : null, T.botaoSeguir()); T.tsom = setTimeout(() => T.q === q && T.som(q.toca(), { revela: true }), 450); T.autoSegue(de1, 3200); }
+    fecha(T, q, ok) { T.fase = 'fim'; const de1 = T.valeu(ok); T.registra(de1, { soma: false }); T.revela = true; T.titulo(ok ? (T.tent ? 'Certo na segunda tentativa' : 'Tudo certo') : 'A resposta', T.placar() + (q.detalhe || ''), ok ? 'bom' : 'ruim'); T.nasceu = 0; this.pinta(T, q); $('.mesa', T.no).replaceChildren(); T.rodape(q.minha && !ok ? h('button.bt.fraca', { onclick: () => T.som(q.minha(T.resp), { revela: true }) }, 'Ouvir a minha') : null, T.botaoSeguir()); if (Geral.responde) T.tsom = setTimeout(() => T.q === q && T.som(q.toca(), { revela: true }), 450); T.autoSegue(de1, 3200); }
   },
   // ---- ditado rítmico ----
   ritmo: {
@@ -3754,7 +3788,7 @@ const Tipos = {
       T.marcas = T.resp.map((x, i) => x === q.certa[i]); for (let i = T.marcas.length - 1; i > 0; i--) if (T.resp[i] === '-' && !T.marcas[i]) { let j = i; while (T.resp[j] === '-') j--; T.marcas[j] = false; } const ok = T.marcas.every(Boolean); T.primeira(T.marcas); if (!T.tent) q.certa.forEach((g, i) => { if (g !== '-') anota(q.ex || T.o.ex, g, T.marcas[i], T.resp[i] === '-' ? null : T.resp[i]); });
       if (ok || T.tent >= 1) return this.fecha(T, q, ok); T.tent++; T.sel = T.marcas.indexOf(false); while (T.resp[T.sel] === '-') T.sel--; T.titulo('Quase', 'Os tempos marcados com ✕ estão errados. Corrija e confira de novo.', 'ruim'); vibra([20, 40, 20]); this.pinta(T, q);
     },
-    fecha(T, q, ok) { T.fase = 'fim'; const de1 = T.valeu(ok); T.registra(de1, { soma: false }); T.revela = true; T.titulo(ok ? (T.tent ? 'Certo na segunda tentativa' : 'Tudo certo') : 'O ritmo era este', T.placar(), ok ? 'bom' : 'ruim'); this.pinta(T, q); $('.mesa', T.no).replaceChildren(); T.rodape(!ok ? h('button.bt.fraca', { onclick: () => T.som(q.minha(T.resp), { revela: false }) }, 'Ouvir a minha') : null, T.botaoSeguir()); T.tsom = setTimeout(() => T.q === q && T.som(q.toca(), { revela: true }), 450); T.autoSegue(de1, 3500); }
+    fecha(T, q, ok) { T.fase = 'fim'; const de1 = T.valeu(ok); T.registra(de1, { soma: false }); T.revela = true; T.titulo(ok ? (T.tent ? 'Certo na segunda tentativa' : 'Tudo certo') : 'O ritmo era este', T.placar(), ok ? 'bom' : 'ruim'); this.pinta(T, q); $('.mesa', T.no).replaceChildren(); T.rodape(!ok ? h('button.bt.fraca', { onclick: () => T.som(q.minha(T.resp), { revela: false }) }, 'Ouvir a minha') : null, T.botaoSeguir()); if (Geral.responde) T.tsom = setTimeout(() => T.q === q && T.som(q.toca(), { revela: true }), 450); T.autoSegue(de1, 3500); }
   },
   // ---- ditados de alturas ----
   melodia: {
@@ -3777,7 +3811,7 @@ const Tipos = {
       T.rodape(h('button.ibt#apaga', { 'aria-label': 'Apagar', html: ic('apaga'), onclick: () => this.apaga(T, q) }), T.tent ? h('button.bt.fraca', { onclick: () => this.fecha(T, q, false) }, 'Ver a resposta') : h('button.bt.fraca', { onclick: minha }, 'Ouvir a minha'), h('button.bt.cheia#conf', { disabled: !cheio, onclick: () => this.confere(T, q) }, 'Conferir'));
     },
     nota(T, q, m) {
-      const p = q.daTecla(m); T.marcas = null; T.rol = $('.entrada', T.no)?.scrollLeft; T.som([{ t: 0, m, d: .7, v: .9 }], { revela: false });
+      const p = q.daTecla(m); T.marcas = null; T.rol = $('.entrada', T.no)?.scrollLeft; if (Geral.responde) T.som([{ t: 0, m, d: .7, v: .9 }], { revela: false });
       if (q.livre) { if (T.sel > 0) { T.ent[T.sel].p = p; T.sel = -1; } else { const total = q.comp * q.met.n * q.met.u, { t } = this.livre(T, q), un = q.met.n * q.met.u; if (t + T.dur > total) return aviso('Os compassos já estão completos.'); if ((t % un) + T.dur > un) return aviso('Esta duração não cabe no compasso.'); T.ent.push({ d: T.dur, p }); } return this.pinta(T, q); }
       if (T.sel < 0) T.sel = faixa(q.n).findLast ? faixa(q.n).findLast(i => !q.dadas[i]) : faixa(q.n).filter(i => !q.dadas[i]).pop(); T.resp[T.sel] = p; const fa = q.faixa(T.sel).join(), v = i => T.resp[i] || q.dadas[i]; let pr = faixa(q.n).find(i => i > T.sel && !v(i)); if (pr === undefined) pr = faixa(q.n).find(i => !v(i)) ?? -1; T.sel = pr; if (pr >= 0 && q.faixa(pr).join() !== fa) T.pos = null; this.pinta(T, q);
     },
@@ -3787,7 +3821,7 @@ const Tipos = {
       n = T.marcas.length; bons = T.marcas.filter(Boolean).length; const ok = bons === n; T.primeira(T.marcas.filter((_, i) => q.livre ? i : !q.dadas[i])); if (!T.tent) T.marcas.forEach((b, i) => { if (!(q.dadas[i] && !q.livre) && !(q.livre && !i)) anota(q.ex || T.o.ex, 'notas', b); });
       if (ok || T.tent >= 2) return this.fecha(T, q, ok); T.tent++; T.sel = T.marcas.indexOf(false); T.pos = null; const e = n - bons; T.titulo('Quase', `${e === 1 ? 'Uma nota está errada' : `${e} notas estão erradas`}. Ouça de novo e corrija.`, 'ruim'); vibra([20, 40, 20]); this.pinta(T, q);
     },
-    fecha(T, q, ok) { T.fase = 'fim'; const de1 = T.valeu(ok), eu = q.livre ? [T.ent.map(e => e.p), this.livre(T, q).ns] : [T.resp.map((x, k) => q.dadas[k] ? q.certa[k] : x)]; T.registra(de1, { soma: false }); T.revela = true; T.titulo(ok ? (T.tent ? 'Certo depois de corrigir' : 'Tudo certo') : 'A resposta', T.placar() + (q.detalhe || (q.tom && q.arm != null && !q.semRitmo ? nomeTom(q.tom, q.menor) : maiuscula(nomes(q.certa.slice(0, 12))) + (q.certa.length > 12 ? '…' : '.'))), ok ? 'bom' : 'ruim'); this.pinta(T, q); $('.mesa', T.no).replaceChildren(); T.rodape(!ok ? h('button.bt.fraca', { onclick: () => T.som(q.minha(...eu), { revela: false }) }, 'Ouvir a minha') : null, T.botaoSeguir()); T.tsom = setTimeout(() => T.q === q && T.som(q.toca(), { revela: true }), 450); T.autoSegue(de1, 3500); }
+    fecha(T, q, ok) { T.fase = 'fim'; const de1 = T.valeu(ok), eu = q.livre ? [T.ent.map(e => e.p), this.livre(T, q).ns] : [T.resp.map((x, k) => q.dadas[k] ? q.certa[k] : x)]; T.registra(de1, { soma: false }); T.revela = true; T.titulo(ok ? (T.tent ? 'Certo depois de corrigir' : 'Tudo certo') : 'A resposta', T.placar() + (q.detalhe || (q.tom && q.arm != null && !q.semRitmo ? nomeTom(q.tom, q.menor) : maiuscula(nomes(q.certa.slice(0, 12))) + (q.certa.length > 12 ? '…' : '.'))), ok ? 'bom' : 'ruim'); this.pinta(T, q); $('.mesa', T.no).replaceChildren(); T.rodape(!ok ? h('button.bt.fraca', { onclick: () => T.som(q.minha(...eu), { revela: false }) }, 'Ouvir a minha') : null, T.botaoSeguir()); if (Geral.responde) T.tsom = setTimeout(() => T.q === q && T.som(q.toca(), { revela: true }), 450); T.autoSegue(de1, 3500); }
   },
   // ---- repetir o ritmo batendo na tela ----
   toque: {
@@ -3843,17 +3877,17 @@ const Entrada = {
 // ===== Abrir treinos =====
 function abreEx(id, op = {}) {
   const ex = EX[id], n = nivelDe(ex), cfg = op.cfg || cfgDe(ex);
-  new Treino({ ex: id, nivel: op.cfg ? null : n, cfg, fam: ex.fam, titulo: op.titulo || ex.nome, rotulo: op.rotulo || (n < 0 ? 'Personalizado' : `Nível ${n + 1}`), total: totalDe(ex, cfg), pergunta: () => ({ ex: id, ...geraNova(ex, cfg) }), recomeca: () => abreEx(id, op) }); Est.ult = id; salva();
+  new Treino({ ex: id, nivel: op.cfg ? null : n, cfg, fam: ex.fam, titulo: op.titulo || ex.nome, rotulo: op.rotulo || (n < 0 ? 'Personalizado' : `Nível ${n + 1}`), total: totalDe(ex, cfg), pergunta: i => { ex.antes?.(i, cfg); return { ex: id, ...geraNova(ex, cfg) }; }, recomeca: () => abreEx(id, op) }); Est.ult = id; salva();
 }
 // ordem sorteada sem o mesmo exercício duas vezes seguidas
 const alterna = (ids, n) => { const r = []; while (r.length < n) { const v = embaralha(ids); if (ids.length > 1 && v[0] === r.at(-1)) v.push(v.shift()); r.push(...v); } return r.slice(0, n); };
 function abreDia() {
-  const rapidos = ['intervalos', 'triades', 'graus', 'escalas', 'compasso', 'funcoes', 'cadencias', 'tetrades', 'inversoes', 'notas', 'estendidos', 'modulacoes', 'progressoes'], feitos = rapidos.filter(i => taxa(i) !== null);
+  const rapidos = ['intervalos', 'triades', 'graus', 'escalas', 'compasso', 'funcoes', 'cadencias', 'tetrades', 'inversoes', 'notas', 'estendidos', 'modulacoes', 'progressoes', 'drone'], feitos = rapidos.filter(i => taxa(i) !== null);
   const peso = i => (100 - (taxa(i) ?? 60)) + Math.random() * 60 + (feitos.length && taxa(i) === null ? -25 : 0), ids = (feitos.length < 3 ? embaralha(rapidos.slice(0, 8)) : [...rapidos].sort((a, b) => peso(b) - peso(a))).slice(0, 4).concat(um(['ritmo', 'eco', 'melodia', 'bater'])), ordem = alterna(ids, 10);
   abreMistura({ titulo: 'Treino de hoje', ordem, tam: 'curto', recomeca: abreDia });
 }
 function abreMistura({ titulo, ordem, tam, recomeca }) {
-  new Treino({ ex: null, fam: EX[ordem[0]].fam, titulo, rotulo: '', total: ordem.length, pergunta: i => { const id = ordem[i % ordem.length], ex = EX[id]; return { ex: id, fam: ex.fam, rotulo: ex.nome, ...geraNova(ex, cfgDe(ex, tam)) }; }, recomeca });
+  new Treino({ ex: null, fam: EX[ordem[0]].fam, titulo, rotulo: '', total: ordem.length, pergunta: i => { const id = ordem[i % ordem.length], ex = EX[id]; const cfg = cfgDe(ex, tam); ex.antes?.(0, cfg); return { ex: id, fam: ex.fam, rotulo: ex.nome, ...geraNova(ex, cfg) }; }, recomeca });
 }
 function abreFamilia(f) {
   const ids = EXS.filter(e => e.fam === f && !e.mic).map(e => e.id), n = Geral.pergs === 'auto' ? (f === 5 ? 5 : 10) : Geral.pergs || 40; abreMistura({ titulo: FAM[f], ordem: alterna(ids, n), recomeca: () => abreFamilia(f) });
@@ -3881,7 +3915,7 @@ function telaInicio() {
   Rolagem.guarda; troca(no, t); if (Rolagem.y) scrollTo(0, Rolagem.y);
 }
 const Rolagem = { y: 0, fam: 0 };
-const RESUMO = { 1: 'Intervalos, graus, afinação e canto', 2: 'Tríades, tétrades, inversões e modos', 3: 'Funções, cadências e progressões', 4: 'Compassos, ditado e batida', 5: 'Melodias, duas e quatro vozes' };
+const RESUMO = { 1: 'Intervalos, graus, drone e canto', 2: 'Tríades, tétrades, inversões e modos', 3: 'Funções, cadências e progressões', 4: 'Compassos, ditado e batida', 5: 'Melodias, duas e quatro vozes' };
 // uma família aberta por vez, para o início caber na tela
 function abreFaixa(f, el) {
   const abrir = Rolagem.fam !== f, topo = el.getBoundingClientRect().top; Rolagem.fam = abrir ? f : 0;
@@ -3902,21 +3936,23 @@ function folha(titulo, corpo, { rodape, aoFechar } = {}) {
 function folhaNiveis(ex, aoEscolher) {
   Som.para(); const at = nivelDe(ex), ns = Est.niveis[ex.id] || {}; let f, mudou = false;
   const linha = (i, r, res) => h('button.nlin', { 'aria-current': i === at ? 'true' : null, onclick: () => { Est.atual[ex.id] = i; salva(); mudou = false; f(); aoEscolher(); } }, h('span', {}, h('b', {}, `Nível ${i + 1}`), ` ${r}`, TAM[ex.id] && medida(ex, estica(ex, cfgNivel(ex, i))) ? h('span.med', { 'data-i': i }, medida(ex, estica(ex, cfgNivel(ex, i)))) : null), res != null ? h('small' + (res >= 80 ? '.ok' : ''), {}, `${res}%`) : null);
-  f = folha(ex.nome, [h('p.guia', {}, GUIA[ex.id]), opcoesTreino({ tam: at >= 0 && TAM[ex.id], troca: ehDitado(ex), aoMudar: () => { mudou = true; $$('.niveis .med').forEach(x => { x.textContent = medida(ex, estica(ex, cfgNivel(ex, +x.dataset.i))); }); } }), h('div.niveis', {}, ex.niveis.map(([r], i) => linha(i, r, ns[i]))), h('button.nlin.custom', { 'aria-current': at < 0 ? 'true' : null, onclick: () => { mudou = false; f(); folhaCustom(ex, aoEscolher); } }, h('span', {}, h('b', {}, 'Personalizar'), ' Escolha você mesmo o que treinar'))], { aoFechar: () => { if (mudou) aoEscolher(); } }); setTimeout(() => { const l = $('.nlin[aria-current]'), r = $('.folha .rol'); if (l && r && l.offsetTop + l.offsetHeight > r.scrollTop + r.clientHeight) l.scrollIntoView({ block: 'center' }); }, 30);
+  f = folha(ex.nome, [h('p.guia', {}, GUIA[ex.id]), opcoesTreino({ tam: at >= 0 && TAM[ex.id], troca: ehDitado(ex), drone: ex.id === 'drone', aoMudar: () => { mudou = true; $$('.niveis .med').forEach(x => { x.textContent = medida(ex, estica(ex, cfgNivel(ex, +x.dataset.i))); }); } }), h('div.niveis', {}, ex.niveis.map(([r], i) => linha(i, r, ns[i]))), h('button.nlin.custom', { 'aria-current': at < 0 ? 'true' : null, onclick: () => { mudou = false; f(); folhaCustom(ex, aoEscolher); } }, h('span', {}, h('b', {}, 'Personalizar'), ' Escolha você mesmo o que treinar'))], { aoFechar: () => { if (mudou) aoEscolher(); } }); setTimeout(() => { const l = $('.nlin[aria-current]'), r = $('.folha .rol'); if (l && r && l.offsetTop + l.offsetHeight > r.scrollTop + r.clientHeight) l.scrollIntoView({ block: 'center' }); }, 30);
 }
 const TAMOPS = [['curto', 'Curto'], ['medio', 'Médio'], ['longo', 'Longo']], PERGOPS = [['auto', 'Automático'], [3, '3'], [5, '5'], [10, '10'], [20, '20'], [0, 'Sem fim']];
 // tamanho, número de perguntas e troca de som: ficam junto dos exercícios, não nos Ajustes
-function opcoesTreino({ tam, troca, aoMudar }) {
+function opcoesTreino({ tam, troca, drone, aoMudar }) {
   const no = h('div.form.opc'), muda = (k, v) => { if (Geral[k] === v) return; Geral[k] = v; salva(); pinta(); aoMudar?.(); };
   const pinta = () => no.replaceChildren(...[tam ? h('fieldset', {}, h('legend', {}, 'Tamanho'), chips(TAMOPS, v => Geral.tam === v, v => muda('tam', v))) : null,
     h('fieldset', {}, h('legend', {}, 'Perguntas por treino'), tam ? h('p.dica', {}, 'No automático são 10, ou menos quando o exercício é longo.') : null, chips(PERGOPS, v => Geral.pergs === v, v => muda('pergs', v))),
-    troca ? h('label.liga', {}, h('input', { type: 'checkbox', checked: Geral.troca, onchange: e => muda('troca', e.target.checked) }), h('span', {}, 'Trocar de instrumento a cada ditado')) : null].filter(Boolean));
+    troca ? h('label.liga', {}, h('input', { type: 'checkbox', checked: Geral.troca, onchange: e => muda('troca', e.target.checked) }), h('span', {}, 'Trocar de instrumento a cada ditado')) : null,
+    drone ? h('fieldset', {}, h('legend', {}, 'Volume do drone'), chips([['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']], v => Geral.drone === v, v => { Geral.drone = v; salva(); Som.volumeDrone(); pinta(); })) : null,
+    h('div', {}, h('label.liga', {}, h('input', { type: 'checkbox', checked: Geral.responde, onchange: e => { Geral.responde = e.target.checked; salva(); } }), h('span', {}, 'Tocar as notas quando eu respondo')), h('p.dica', {}, 'Desligado, só a pergunta soa. A resposta toca no botão de ouvir.'))].filter(Boolean));
   pinta(); return no;
 }
 const resumoOpcoes = tam => [tam ? `Tamanho ${Geral.tam === 'medio' ? 'médio' : Geral.tam}` : '', Geral.pergs === 'auto' ? 'perguntas no automático' : Geral.pergs ? `${Geral.pergs} perguntas` : 'perguntas sem fim'].filter(Boolean).join(', ');
 function linhaOpcoes(f) {
   const exs = EXS.filter(e => e.fam === f), tam = exs.some(e => TAM[e.id]), txt = h('span', { 'data-tam': tam }, maiuscula(resumoOpcoes(tam)));
-  return h('li.ops', {}, h('button', { onclick: () => folha(FAM[f], opcoesTreino({ tam, troca: exs.some(ehDitado), aoMudar: () => $$('.ops span').forEach(x => { x.textContent = maiuscula(resumoOpcoes(x.hasAttribute('data-tam'))); }) }), { rodape: fecha => h('button.bt.cheia', { onclick: () => fecha() }, 'Pronto') }) }, txt, h('b', {}, 'Mudar')));
+  return h('li.ops', {}, h('button', { onclick: () => folha(FAM[f], opcoesTreino({ tam, troca: exs.some(ehDitado), drone: f === 1, aoMudar: () => $$('.ops span').forEach(x => { x.textContent = maiuscula(resumoOpcoes(x.hasAttribute('data-tam'))); }) }), { rodape: fecha => h('button.bt.cheia', { onclick: () => fecha() }, 'Pronto') }) }, txt, h('b', {}, 'Mudar')));
 }
 const chips = (ops, on, f, figs) => h('div.chips' + (figs ? '.figs' : ''), { role: 'group' }, ops.map(([v, r]) => h('button.chip', { 'aria-pressed': '' + !!on(v), 'aria-label': figs ? NOMEFIG[v] : null, html: figs ? miniFig(v) : r, onclick: () => f(v) })));
 function folhaCustom(ex, aoEscolher) {
@@ -3957,7 +3993,7 @@ function telaProgresso() {
       : h('div.vazio', {}, h('p', {}, 'Aqui vão aparecer seus acertos, os dias treinados e os sons que você mais confunde.'), h('button.bt.cheia', { onclick: abreDia }, 'Fazer o primeiro treino')), nav('prog')); troca(no, {});
 }
 function rotuloItem(ex, k) {
-  if (INT[k] && ex !== 'graus') return INT[k].n; if (ex === 'graus' || (ex === 'canto' && GRAUS[k])) return 'Grau ' + (GRAUS[k]?.[0] ?? k); if (['triades', 'tetrades', 'estendidos'].includes(ex)) return ACORDES[k] ? (ex === 'triades' ? ACORDES[k][0] : ACORDES[k][1]) : k; if (ex === 'inversoes') return NOMEINV[k]; if (ex === 'escalas') return ESCALAS[k]?.[0] ?? k; if (ex === 'cadencias') return CADENCIAS[k]?.[0] ?? k;
+  if (INT[k] && ex !== 'graus') return INT[k].n; if (ex === 'graus' || ex === 'drone' || (ex === 'canto' && GRAUS[k])) return 'Grau ' + (GRAUS[k]?.[0] ?? k); if (['triades', 'tetrades', 'estendidos'].includes(ex)) return ACORDES[k] ? (ex === 'triades' ? ACORDES[k][0] : ACORDES[k][1]) : k; if (ex === 'inversoes') return NOMEINV[k]; if (ex === 'escalas') return ESCALAS[k]?.[0] ?? k; if (ex === 'cadencias') return CADENCIAS[k]?.[0] ?? k;
   if (ex === 'funcoes') return FUNCAO[k] ?? k; if (ex === 'modulacoes') return (MODULA.maior[k] || MODULA.menor[k])?.[0] ?? k; if (ex === 'progressoes' || ex === 'popular') return grauHTML(k); if (ex === 'ritmo') return NOMEFIG[k] ? NOMEFIG[k].charAt(0).toUpperCase() + NOMEFIG[k].slice(1) : k; if (ex === 'notas') return nomeNota(grafia(60 + +k, N(0), false)); if (ex === 'afinacao') return { alta: 'Mais alta', igual: 'Igual', baixa: 'Mais baixa' }[k]; if (ex === 'bater') return 'Precisão'; return k === 'notas' ? 'Notas escritas' : k;
 }
 
@@ -4038,7 +4074,7 @@ if (Inst.site && 'serviceWorker' in navigator) {
 
 // ===== Início de tudo =====
 document.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || $('.folha:not(.sai)')) return; if (Tela?.captura && Tela.captura(e)) return; if (/INPUT/.test(e.target.tagName)) return; Tela?.tecla?.(e); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Tela instanceof Treino) Som.para(); } });
+document.addEventListener('visibilitychange', () => { if (!(Tela instanceof Treino)) return; if (document.hidden) { Som.para(); Som.drone(null); } else if (Tela.q?.drone && !Tela.mudo) Som.drone(Tela.q.drone); });
 matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change', () => { corBarra(); [Tela?.palco, Tela?.p].forEach(p => p?.refaz?.()); });
 aplicaTema(); (document.fonts?.load ? Promise.race([Promise.all(['600 20px Besley', '600 20px "Instrument Sans"', '600 20px "Timpano Acidentes"'].map(f => document.fonts.load(f, 'A♭'))), new Promise(r => setTimeout(r, 900))]) : Promise.resolve()).then(() => { $('#abre')?.remove(); telaInicio(); setTimeout(() => Som.escolhe(), 400); });
 

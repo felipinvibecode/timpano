@@ -2,7 +2,7 @@
 
 Treino de ouvido em português, gratuito e sem anúncios. Funciona no navegador, pode ser adicionado à tela de início do iPhone e do Android e toca sem internet depois de instalado.
 
-- 23 exercícios: intervalos, graus, acordes, escalas, harmonia, ritmo e ditados
+- 24 exercícios: intervalos, graus, notas sobre um drone, acordes, escalas, harmonia, ritmo e ditados
 - Ditados em três tamanhos, de 1 a 16 compassos
 - Respostas no teclado ou no braço do violão
 - Modo fone, para treinar com a tela apagada
