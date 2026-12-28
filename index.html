@@ -2478,18 +2478,20 @@ function grafia(m, tom, menor) {
   if (Math.abs(p.a) > 1) { const l = PC.indexOf(mod(m, 12)); if (l >= 0) p = N(l); }
   return oit(p, Math.round((m - midi(p)) / 12));
 }
+// cada tecla preta tem dois nomes: fica o que pede menos acidentes no conjunto (D♭7M e não C♯7M, G♯m7 e não A♭m7)
+const grafiaRaiz = (q, ints) => { const peso = p => ints.reduce((k, i) => { const a = Math.abs(sobe(p, i).a); return k + (a > 1 ? 50 : a); }, 0), o = q.a > 0 ? { s: q.s + 1, a: q.a - 2 } : q.a < 0 ? { s: q.s - 1, a: q.a + 2 } : null; return o && peso(o) < peso(q) ? o : q; };
 // fundamental sorteada que não gera dobrados sustenidos nem dobrados bemóis
 function raizPara(ints, lo, hi) {
   let r = N(0);
   for (let i = 0; i < 120; i++) {
-    r = emRegiao(um(RAIZES), lo + rnd(Math.max(1, hi - lo + 1)));
+    r = emRegiao(grafiaRaiz(um(RAIZES), ints), lo + rnd(Math.max(1, hi - lo + 1)));
     if (midi(r) >= lo && midi(r) <= hi && ints.every(x => Math.abs(sobe(r, x).a) <= 1)) return r;
   }
   return emRegiao(N(0), lo);
 }
 
 // prefere uma fundamental que evite dobrados em todas as opções; se sobrarem poucas, basta a resposta
-const raizComum = (todas, minhas, lo, hi) => raizPara(RAIZES.filter(q => todas.every(x => Math.abs(sobe(q, x).a) <= 1)).length > 4 ? todas : minhas, lo, hi);
+const raizComum = (todas, minhas, lo, hi) => raizPara(RAIZES.map(q => grafiaRaiz(q, todas)).filter(q => todas.every(x => Math.abs(sobe(q, x).a) <= 1)).length > 4 ? todas : minhas, lo, hi);
 
 // ===== Intervalos =====
 const INT = {
