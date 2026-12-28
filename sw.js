@@ -1,4 +1,4 @@
-const V = 'timpano-7dc9b1415c', LISTA = ["./", "manifest.webmanifest", "icone-180.png", "icone-192.png", "icone-512.png", "icone-m.png", "som/piano.bin", "som/violao.bin", "som/cordas.bin", "som/sopros.bin", "som/orgao.bin", "som/perc.bin", "som/voz.bin"];
+const V = 'timpano-c38656816c', LISTA = ["./", "manifest.webmanifest", "icone-180.png", "icone-192.png", "icone-512.png", "icone-m.png", "som/piano.bin", "som/violao.bin", "som/cordas.bin", "som/sopros.bin", "som/orgao.bin", "som/perc.bin", "som/voz.bin"];
 // o que já foi guardado não é baixado de novo: se a rede cair, a próxima tentativa continua de onde parou
 const guarda = async (c, u) => { if (await c.match(u)) return; const r = await fetch(new Request(u, { cache: 'reload' })); if (!r.ok) throw r.status; const b = await r.blob(); await c.put(u, new Response(b, { headers: { 'Content-Type': r.headers.get('Content-Type') || b.type || 'application/octet-stream' } })); };
 const conta = async m => { for (const w of await clients.matchAll({ includeUncontrolled: true })) w.postMessage(m); };
