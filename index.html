@@ -2439,7 +2439,7 @@ const faixa = n => Array.from({ length: n }, (_, i) => i);
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 // saco: embaralha a lista e só repete um item depois que todos saíram
 const Sacos = {};
-const saco = (k, l) => { const id = k + l.length; let s = Sacos[id]; if (!s || !s.length) { const ult = s?.ult; s = Sacos[id] = embaralha(faixa(l.length)); if (l.length > 1 && s.at(-1) === ult) s.unshift(s.pop()); } const i = s.pop(); s.ult = i; return l[i]; };
+const saco = (k, l) => { const id = k + l.length; if (l.length === 2) { const u = Sacos[id] ||= []; let i = rnd(2); if (u[0] === u[1] && u[0] === i) i = 1 - i; u.unshift(i); u.length = 2; return l[i]; } let s = Sacos[id]; if (!s || !s.length) { const ult = s?.ult; s = Sacos[id] = embaralha(faixa(l.length)); if (l.length > 1 && s.at(-1) === ult) s.unshift(s.pop()); } const i = s.pop(); s.ult = i; return l[i]; };
 const pesado = ps => { let x = Math.random() * ps.reduce((a, p) => a + p[1], 0); for (const [v, w] of ps) if ((x -= w) <= 0) return v; return ps.at(-1)[0]; };
 const embaralha = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -2611,11 +2611,13 @@ const semDobrados = (tom, tabela, gs) => gs.every(g => montaAcorde(tom, tabela, 
 
 // Conduz os acordes a quatro vozes com o menor movimento possível (programação dinâmica).
 // Devolve [baixo, tenor, contralto, soprano] para cada acorde.
-function conduz(acs, { fim = null, popular = false } = {}) {
+// jeito = abertura (fechada: três vozes de cima dentro de uma oitava), altura do soprano e região do baixo
+const jeitoDe = ab => ({ ab: saco('ab' + (ab || ''), ab && ab.length ? ab : ['fechada', 'aberta']), alvo: saco('alvo', [64, 67, 70, 73, 76]), agudo: Math.random() < .4 });
+function conduz(acs, { fim = null, popular = false, jeito = jeitoDe() } = {}) {
   let ant = null;
   const baixos = acs.map(c => {
     let b = emRegiao(c.tons[c.inv], 40); const a = oit(b, 1);
-    if (midi(a) <= 57 && (ant === null ? midi(b) < 43 : Math.abs(midi(a) - ant) < Math.abs(midi(b) - ant))) b = a;
+    if (midi(a) <= 57 && (ant === null ? midi(b) < 43 || jeito.agudo : Math.abs(midi(a) - ant) < Math.abs(midi(b) - ant))) b = a;
     ant = midi(b); return b;
   });
   const cands = acs.map((c, i) => {
@@ -2625,7 +2627,7 @@ function conduz(acs, { fim = null, popular = false } = {}) {
     const out = [], bm = midi(baixos[i]);
     for (const t of pool) if (t.m > bm && t.m <= 67) for (const a of pool) if (a.m > t.m && a.m >= 53 && a.m <= 74 && a.m - t.m <= 12) for (const s of pool) if (s.m > a.m && s.m >= 60 && s.m - a.m <= 12) {
       const ks = [c.inv, t.k, a.k, s.k]; if (!ks.includes(1) || !ks.includes(0) || (c.tons.length > 3 && !ks.includes(3))) continue;
-      let k = Math.abs(s.m - 70) * .15 + (ks.includes(2) ? 0 : 4);
+      let k = Math.abs(s.m - jeito.alvo) * .4 + ((s.m - t.m <= 12) === (jeito.ab === 'fechada') ? 0 : 20) + (ks.includes(2) ? 0 : 4);
       const pcs = [bm, t.m, a.m, s.m].map(x => mod(x, 12));
       if (!popular && pcs.filter(x => x === c.sens).length > 1) k += 25;
       if (c.sete >= 0 && pcs.filter(x => x === c.sete).length > 1) k += 25;
@@ -3138,10 +3140,10 @@ function cenaCoral({ n, arm, vs, medir, rots = [], sel = -1, marcas, certos, toc
     }
     return f;
   };
-  cena.alta = altaRol(n, alt, larg, n > 6 ? 9.6 : 1, W => maxSp(W) - 6); return cena;
+  cena.alta = altaRol(n, alt, larg, n > 7 ? 9.6 : 1, W => maxSp(W) - 6); return cena;
 }
 // altura de que a partitura precisa para continuar legível: se não couber, a pauta rola
-const altaRol = (n, alt, larg, alvo, teto) => W => { for (let s = 1; ; s++) { const v = Math.min(teto(W), W / larg(s)); if (v >= (alvo > 1 && W > 700 ? 14 : alvo) || s >= n) return s * alt * v + 2; } };
+const altaRol = (n, alt, larg, alvo, teto) => W => { const min = alvo > 1 && W > 700 ? 14 : alvo; for (let s = 1; ; s++) { const v = Math.min(teto(W), W / larg(s)); if (v >= min || s >= n) return s * alt * Math.min(v, min * 1.2) + 2; } };
 // ditados de alturas: 1, 2 ou 4 vozes, com ou sem ritmo
 const pesoT = g => (g / 4) ** .56;
 function cenaMelodia(q, { resp, sel = -1, marcas = null, ver = false } = {}) {
@@ -3314,6 +3316,9 @@ const opsDe = (o, f = v => v[0]) => Object.entries(o).map(([k, v]) => [k, f(v)])
 const C_TEMPO = { k: 'tempo', r: 'Andamento', t: 'um', ops: [[1.5, 'Lento'], [1, 'Médio'], [.72, 'Rápido']] };
 const C_TONS = { k: 'tons', r: 'Tonalidades', t: 'varios', ops: [['maior', 'Maiores'], ['menor', 'Menores']] };
 const C_TOQUE = { k: 'toque', r: 'Como tocar', t: 'varios', ops: [['junto', 'Notas juntas'], ['arpejo', 'Uma de cada vez']] };
+const C_AB = { k: 'ab', r: 'Abertura dos acordes', t: 'varios', ops: [['fechada', 'Fechada'], ['aberta', 'Aberta']], nota: 'Fechada: notas vizinhas. Aberta: notas espalhadas.' };
+// espalha um acorde fechado sem mudar a nota do baixo; v escolhe entre as formas possíveis
+const abre = (ps, v) => { const o = k => oit(ps[k], 1); if (ps.length === 3) return [[ps[0], ps[2], o(1)], [ps[0], o(1), o(2)]][v % 2]; if (ps.length === 4) return [[ps[0], ps[2], ps[3], o(1)], [ps[0], ps[3], o(1), o(2)], [ps[0], ps[2], o(1), o(3)]][v % 3]; return midi(ps[0]) >= 48 ? [oit(ps[0], -1), ...ps.slice(1)] : [ps[0], ...ps.slice(1).map(p => oit(p, 1))]; };
 const NOMEINV = ['Fundamental', '1ª inversão', '2ª inversão', '3ª inversão'];
 
 // ----- eventos sonoros (i = identificação da nota na partitura) -----
@@ -3331,19 +3336,22 @@ const inverte = (ps, n) => { const o = [...ps]; for (let i = 0; i < n; i++) o.pu
 const nomes = ps => lista(ps.map(nomeMin));
 
 // ----- fábrica dos exercícios "que acorde é este?" -----
+// invertidos, estes pares têm as mesmas notas (C6 e Am7, por exemplo): ficam na fundamental
+const GEMEOS = { s4: 's2', s2: 's4', '6': 'm7', m7: '6', m6: 'hd', hd: 'm6' };
+const temGemeo = (x, itens) => !!GEMEOS[x] && (itens.includes(GEMEOS[x]) || x === 's4' || x === 's2');
 function exAcordes(id, nome, desc, ids, niveis, comCifra, nInv) {
   return {
-    id, fam: 2, nome, desc, niveis, padrao: { itens: niveis[0][1].itens, inv: ['0'], toque: ['junto'] },
-    campos: [{ k: 'itens', r: 'Acordes', t: 'varios', ops: ids.map(k => [k, comCifra ? ACORDES[k][1] : ACORDES[k][0]]) }, ...(nInv ? [{ k: 'inv', r: 'Posições', t: 'varios', ops: faixa(nInv).map(i => ['' + i, NOMEINV[i]]) }] : []), C_TOQUE],
+    id, fam: 2, nome, desc, niveis, padrao: { itens: niveis[0][1].itens, inv: ['0'], ab: ['fechada', 'aberta'], toque: ['junto'] },
+    campos: [{ k: 'itens', r: 'Acordes', t: 'varios', ops: ids.map(k => [k, comCifra ? ACORDES[k][1] : ACORDES[k][0]]) }, ...(nInv ? [{ k: 'inv', r: 'Posições', t: 'varios', ops: faixa(nInv).map(i => ['' + i, NOMEINV[i]]) }] : []), C_AB, C_TOQUE],
     gera(c) {
-      const a = sorteia(id, c.itens), ints = ACORDES[a][2], r = raizPara(ints, ints.length > 4 ? 45 : 50, ints.length > 4 ? 57 : 63), inv = Math.min(+um(c.inv), ints.length - 1), arp = um(c.toque) === 'arpejo';
-      const ns = x => inverte(ACORDES[x][2].map(i => sobe(r, i)), Math.min(inv, ACORDES[x][2].length - 1)), som = (x, m) => (m ?? arp) ? arpeja(ns(x)) : junto(ns(x));
+      const a = sorteia(id, c.itens), ints = ACORDES[a][2], r = raizPara(ints, ints.length > 4 ? 45 : 50, ints.length > 4 ? 57 : 63), inv = temGemeo(a, c.itens) ? 0 : Math.min(+saco(id + 'inv', c.inv), ints.length - 1), aberta = saco(id + 'ab', c.ab) === 'aberta', forma = rnd(6), arp = um(c.toque) === 'arpejo';
+      const ns = x => { const f = inverte(ACORDES[x][2].map(i => sobe(r, i)), temGemeo(x, c.itens) ? 0 : Math.min(inv, ACORDES[x][2].length - 1)); return aberta ? abre(f, forma) : f; }, som = (x, m) => (m ?? arp) ? arpeja(ns(x)) : junto(ns(x));
       const cif = x => cifraNota(r) + ACORDES[x][1] + (inv ? '/' + cifraNota(ns(x)[0]) : ''), med = c.itens.flatMap(ns), clave = escolheClave(med);
       return {
-        tipo: 'pad', certa: a, pergunta: 'Que acorde é este?', sub: arp ? 'Uma nota de cada vez' : inv ? 'Em qualquer posição' : 'Posição fundamental', opcoes: ids.filter(k => c.itens.includes(k)).map(k => ({ id: k, r: comCifra ? ACORDES[k][1] : ACORDES[k][0], s: comCifra ? ACORDES[k][0] : '' })),
+        tipo: 'pad', certa: a, pergunta: 'Que acorde é este?', sub: arp ? 'Uma nota de cada vez' : c.inv.length > 1 || inv ? 'Em qualquer posição' : 'Posição fundamental', opcoes: ids.filter(k => c.itens.includes(k)).map(k => ({ id: k, r: comCifra ? ACORDES[k][1] : ACORDES[k][0], s: comCifra ? ACORDES[k][0] : '' })),
         toca: () => som(a), extras: [arp ? ['Juntas', () => som(a, false)] : ['Arpejar', () => som(a, true)], ['Só o baixo', () => segue([ns(a)[0]], 1.4)]],
         vazia: cenaNotas({ medir: med, clave }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: [{ ps: ns(x) }], medir: med, clave, rot: `${cif(x)}: ${nomes(ns(x))}` }) }),
-        titulo: x => ACORDES[x][0], detalhe: `${cif(a)}: ${nomes(ns(a))}. ${ACORDES[a][3]}`, fala: 'a_' + a
+        titulo: x => ACORDES[x][0], detalhe: `${cif(a)}: ${nomes(ns(a))}. ${nInv ? NOMEINV[inv] + ', abertura' : 'Abertura'} ${aberta ? 'aberta' : 'fechada'}. ${ACORDES[a][3]}`, fala: 'a_' + a
       };
     }
   };
@@ -3404,7 +3412,7 @@ function exProgressao(id, nome, desc, estilo, niveis, padrao) {
     id, fam: 3, nome, desc, niveis, padrao,
     campos: [C_TONS, { k: 'n', r: 'Quantos acordes', t: 'um', ops: [3, 4, 5, 6, 8, 10, 12].map(x => [x, '' + x]) }, { k: 'maior', r: 'Acordes em tom maior', t: 'varios', ops: Object.keys(TM).map(g => [g, grauHTML(g)]) }, { k: 'menor', r: 'Acordes em tom menor', t: 'varios', ops: Object.keys(Tm).map(g => [g, grauHTML(g)]) }, C_TEMPO],
     gera(c) {
-      const tabs = estilo === 'popular' ? tabsPop(c) : tabsCla(c), { tom, menor } = tomDe(c, tabs), mo = menor ? 'menor' : 'maior', [tab, , ton] = HARM[estilo][mo], certa = progressao(estilo, menor, c[mo], c.n), pop = estilo === 'popular', V = l => conduz(l.map(g => montaAcorde(tom, tab, g)), { popular: pop }), vs = V(certa), d = 1.2 * c.tempo, arm = armadura(tom, menor);
+      const tabs = estilo === 'popular' ? tabsPop(c) : tabsCla(c), { tom, menor } = tomDe(c, tabs), mo = menor ? 'menor' : 'maior', [tab, , ton] = HARM[estilo][mo], certa = progressao(estilo, menor, c[mo], c.n), pop = estilo === 'popular', jeito = jeitoDe(), V = l => conduz(l.map(g => montaAcorde(tom, tab, g)), { popular: pop, jeito }), vs = V(certa), d = 1.2 * c.tempo, arm = armadura(tom, menor);
       const ids = Object.keys(tab).filter(g => c[mo].includes(g) || g === ton), voz = j => () => segue(vs.map(v => v[j]), d).map((e, i) => ({ ...e, i: `${i}.${j}` }));
       return {
         tipo: 'seq', certa, dadas: { 0: 1 }, n: certa.length, pergunta: 'Quais são os acordes?', sub: `${nomeTom(tom, menor)}. O primeiro é a tônica.`, opcoes: ids.map(g => ({ id: g, r: grauHTML(g), f: tab[g][3] })), porFuncao: ids.length > 4,
@@ -3501,15 +3509,15 @@ const EXS = [
     }
   },
 
-  exAcordes('triades', 'Tríades', 'Maior, menor, diminuta, aumentada e suspensas', ['M', 'm', 'd', 'A', 's4', 's2'], [['Maior ou menor', { itens: ['M', 'm'] }], ['Com a diminuta', { itens: ['M', 'm', 'd'] }], ['Com a aumentada', { itens: ['M', 'm', 'd', 'A'] }], ['Uma nota de cada vez', { itens: ['M', 'm', 'd', 'A'], toque: ['arpejo'] }], ['Com sus2 e sus4', { itens: ['M', 'm', 'd', 'A', 's4', 's2'] }], ['Maior, menor e diminuta invertidas', { itens: ['M', 'm', 'd'], inv: ['0', '1', '2'] }]], false, 3),
-  exAcordes('tetrades', 'Tétrades', 'Acordes com 7ª ou 6ª', ['7M', '7', 'm7', 'hd', 'o7', 'mM', '7a', '6', 'm6', '7s'], [['7M ou 7', { itens: ['7M', '7'] }], ['7M, 7 e m7', { itens: ['7M', '7', 'm7'] }], ['Com o meio-diminuto', { itens: ['7M', '7', 'm7', 'hd'] }], ['Os cinco mais usados', { itens: ['7M', '7', 'm7', 'hd', 'o7'] }], ['Uma nota de cada vez', { itens: ['7M', '7', 'm7', 'hd', 'o7'], toque: ['arpejo'] }], ['Com 6ª, m(7M) e outros', { itens: ['7M', '7', 'm7', 'hd', 'o7', 'mM', '7a', '6', 'm6', '7s'] }], ['Invertidas', { itens: ['7M', '7', 'm7', 'hd'], inv: ['0', '1', '2', '3'] }]], true, 4),
+  exAcordes('triades', 'Tríades', 'Maior, menor, diminuta, aumentada e suspensas', ['M', 'm', 'd', 'A', 's4', 's2'], [['Maior ou menor', { itens: ['M', 'm'] }], ['Com a diminuta', { itens: ['M', 'm', 'd'] }], ['Com a aumentada', { itens: ['M', 'm', 'd', 'A'] }], ['Uma nota de cada vez', { itens: ['M', 'm', 'd', 'A'], toque: ['arpejo'] }], ['Com sus2 e sus4', { itens: ['M', 'm', 'd', 'A', 's4', 's2'] }], ['Maior, menor e diminuta invertidas', { itens: ['M', 'm', 'd'], inv: ['0', '1', '2'] }], ['Só abertas, com inversões', { itens: ['M', 'm', 'd', 'A'], inv: ['0', '1', '2'], ab: ['aberta'] }], ['Todas as formas', { itens: ['M', 'm', 'd', 'A', 's4', 's2'], inv: ['0', '1', '2'], toque: ['junto', 'arpejo'] }]], false, 3),
+  exAcordes('tetrades', 'Tétrades', 'Acordes com 7ª ou 6ª', ['7M', '7', 'm7', 'hd', 'o7', 'mM', '7a', '6', 'm6', '7s'], [['7M ou 7', { itens: ['7M', '7'] }], ['7M, 7 e m7', { itens: ['7M', '7', 'm7'] }], ['Com o meio-diminuto', { itens: ['7M', '7', 'm7', 'hd'] }], ['Os cinco mais usados', { itens: ['7M', '7', 'm7', 'hd', 'o7'] }], ['Uma nota de cada vez', { itens: ['7M', '7', 'm7', 'hd', 'o7'], toque: ['arpejo'] }], ['Com 6ª, m(7M) e outros', { itens: ['7M', '7', 'm7', 'hd', 'o7', 'mM', '7a', '6', 'm6', '7s'] }], ['Invertidas', { itens: ['7M', '7', 'm7', 'hd'], inv: ['0', '1', '2', '3'] }], ['Só abertas, com inversões', { itens: ['7M', '7', 'm7', 'hd', 'o7'], inv: ['0', '1', '2', '3'], ab: ['aberta'] }]], true, 4),
   exAcordes('estendidos', 'Acordes com 9ª, 11ª e 13ª', 'As cores do jazz e da bossa', ['9', '7M9', 'm9', 'b9', 's9', '69', 'ad9', 'm11', 's11', 'M11', '13'], [['9, 7M(9) e m7(9)', { itens: ['9', '7M9', 'm9'] }], ['Dominantes com 9ª alterada', { itens: ['9', 'b9', 's9'] }], ['Maiores com 9ª', { itens: ['7M9', '69', 'ad9'] }], ['Com 11ª e 13ª', { itens: ['m11', 's11', 'M11', '13'] }], ['Todos', { itens: ['9', '7M9', 'm9', 'b9', 's9', '69', 'ad9', 'm11', 's11', 'M11', '13'] }]], true, 0),
   {
-    id: 'inversoes', fam: 2, nome: 'Inversões', desc: 'Qual nota do acorde está no baixo', padrao: { itens: ['0', '1'], q: ['M'], toque: ['junto'] },
+    id: 'inversoes', fam: 2, nome: 'Inversões', desc: 'Qual nota do acorde está no baixo', padrao: { itens: ['0', '1'], q: ['M'], ab: ['fechada', 'aberta'], toque: ['junto'] },
     niveis: [['Maior: fundamental ou 1ª', {}], ['Maior: as três posições', { itens: ['0', '1', '2'] }], ['Menor: as três posições', { itens: ['0', '1', '2'], q: ['m'] }], ['Maior e menor', { itens: ['0', '1', '2'], q: ['M', 'm'] }], ['Dominante com 7ª', { itens: ['0', '1', '2', '3'], q: ['7'] }], ['7M, m7 e meio-diminuto', { itens: ['0', '1', '2', '3'], q: ['7M', 'm7', 'hd'] }]],
-    campos: [{ k: 'itens', r: 'Posições', t: 'varios', ops: faixa(4).map(i => ['' + i, NOMEINV[i]]), nota: 'A 3ª inversão usa sempre um acorde com 7ª.' }, { k: 'q', r: 'Acordes', t: 'varios', ops: [['M', 'Maior'], ['m', 'Menor'], ['d', 'Diminuta'], ['7', '7'], ['7M', '7M'], ['m7', 'm7'], ['hd', 'm7(♭5)']] }, C_TOQUE],
+    campos: [{ k: 'itens', r: 'Posições', t: 'varios', ops: faixa(4).map(i => ['' + i, NOMEINV[i]]), nota: 'A 3ª inversão usa sempre um acorde com 7ª.' }, { k: 'q', r: 'Acordes', t: 'varios', ops: [['M', 'Maior'], ['m', 'Menor'], ['d', 'Diminuta'], ['7', '7'], ['7M', '7M'], ['m7', 'm7'], ['hd', 'm7(♭5)']] }, C_AB, C_TOQUE],
     gera(c) {
-      const a = sorteia('inversoes', c.itens), so4 = c.q.filter(x => ACORDES[x][2].length > 3), q = um(a === '3' || (c.itens.includes('3') && so4.length) ? (so4.length ? so4 : ['7']) : c.q), r = raizPara(ACORDES[q][2], 48, 60), arp = um(c.toque) === 'arpejo', ns = x => inverte(ACORDES[q][2].map(i => sobe(r, i)), +x), som = (x, m) => (m ?? arp) ? arpeja(ns(x)) : junto(ns(x)), ids = c.itens.filter(x => +x < ACORDES[q][2].length).sort(), grau = ['a fundamental', 'a terça', 'a quinta', 'a sétima'], med = ids.flatMap(ns), clave = escolheClave(med);
+      const a = sorteia('inversoes', c.itens), so4 = c.q.filter(x => ACORDES[x][2].length > 3), q = um(a === '3' || (c.itens.includes('3') && so4.length) ? (so4.length ? so4 : ['7']) : c.q), r = raizPara(ACORDES[q][2], 48, 60), arp = um(c.toque) === 'arpejo', aberta = saco('invab', c.ab) === 'aberta', forma = rnd(6), ns = x => { const f = inverte(ACORDES[q][2].map(i => sobe(r, i)), +x); return aberta ? abre(f, forma) : f; }, som = (x, m) => (m ?? arp) ? arpeja(ns(x)) : junto(ns(x)), ids = c.itens.filter(x => +x < ACORDES[q][2].length).sort(), grau = ['a fundamental', 'a terça', 'a quinta', 'a sétima'], med = ids.flatMap(ns), clave = escolheClave(med);
       return { tipo: 'pad', certa: a, pergunta: 'Que nota está no baixo?', sub: `Acorde ${ACORDES[q][0].toLowerCase()}`, opcoes: ids.map(x => ({ id: x, r: NOMEINV[x], s: `${grau[x]} no baixo` })), colunas: 1, toca: () => som(a), extras: [['Arpejar', () => som(a, true)], ['Só o baixo', () => segue([ns(a)[0]], 1.4)]], vazia: cenaNotas({ medir: med, clave }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: [{ ps: ns(x) }], medir: med, clave, rot: NOMEINV[x] }) }), titulo: x => NOMEINV[x], detalhe: `${cifraNota(r)}${ACORDES[q][1]}${+a ? '/' + cifraNota(ns(a)[0]) : ''}: ${grau[a]}, ${nomeMin(ns(a)[0])}, está no baixo.`, fala: 'v_' + a };
     }
   },
@@ -3531,18 +3539,18 @@ const EXS = [
     gera(c) {
       const { tom, menor } = tomDe(c, tabsCla(c)), mo = menor ? 'menor' : 'maior', [tab, S, ton] = HARM.classica[mo], pool = c[mo], fs = [...new Set(pool.map(g => tab[g][3]))], arm = armadura(tom, menor), d = 1.15 * c.tempo, cad = abreTom(tom, menor, Math.min(1.1, c.tempo)), t0 = fimDe(cad) + .35, SF = { T: 'repouso', S: 'afastamento', D: 'tensão' }, ops = ['T', 'S', 'D'].filter(f => fs.includes(f)).map(f => ({ id: f, r: FUNCAO[f], s: SF[f] }));
       const gs = []; for (let i = 0; i < c.n; i++) { const f = sorteia('funcoes', fs), o = pool.filter(g => tab[g][3] === f && g !== gs[i - 1]), viz = (S[gs[i - 1]] || '').split(' '), b = i ? pool.filter(g => viz.includes(g)) : []; gs.push(i && b.length ? um(b) : um(o.length ? o : pool)); }
-      const V = l => conduz([ton, ...l].map(g => montaAcorde(tom, tab, g))).slice(1), vs = V(gs), certa = gs.map(g => tab[g][3]), so = (k = 1) => coral(vs, d * k), base = { sub: nomeTom(tom, menor), opcoes: ops, toca: () => [...cad, ...depois(so(), t0)], extras: [[c.n > 1 ? 'Só os acordes' : 'Só o acorde', so], ['Só a cadência', () => cad]] };
+      const jeito = jeitoDe(), V = l => conduz([ton, ...l].map(g => montaAcorde(tom, tab, g)), { jeito }).slice(1), vs = V(gs), certa = gs.map(g => tab[g][3]), so = (k = 1) => coral(vs, d * k), base = { sub: nomeTom(tom, menor), opcoes: ops, toca: () => [...cad, ...depois(so(), t0)], extras: [[c.n > 1 ? 'Só os acordes' : 'Só o acorde', so], ['Só a cadência', () => cad]] };
       if (c.n === 1) { const ex = x => tab[gs[0]][3] === x ? gs[0] : um(pool.filter(g => tab[g][3] === x)), G = {}; const de = x => G[x] ||= (g => ({ g, v: V([g]) }))(ex(x)); return { ...base, tipo: 'pad', colunas: 1, certa: certa[0], pergunta: 'Que função tem este acorde?', vazia: cenaCoral({ n: 1, arm, medir: vs }), variante: x => ({ evs: coral(de(x).v, d), cena: cenaCoral({ n: 1, arm, vs: de(x).v, rots: [de(x).g], rot: FUNCAO[x] }) }), titulo: x => FUNCAO[x], detalhe: `Era o ${gs[0]} de ${nomeTom(tom, menor)}: ${SF[certa[0]]}.`, fala: 'f_' + certa[0] }; }
       return { ...base, tipo: 'seq', colunas: 3, certa, dadas: {}, n: c.n, pergunta: 'Que função tem cada acorde?', chave: g => g, minha: null, previa: null, cena: st => cenaCoral({ n: c.n, arm, medir: vs, vs: st.ver ? vs : null, rots: st.resp.map(x => x), sel: st.sel, marcas: st.marcas, certos: st.ver ? certa : null, tocavel: !st.ver }), detalhe: `Os acordes: ${gs.join(', ')}.` };
     }
   },
   {
-    id: 'cadencias', fam: 3, nome: 'Cadências', desc: 'Como a frase termina', padrao: { itens: ['aut', 'sem'], tons: ['maior'], tempo: 1 },
+    id: 'cadencias', fam: 3, nome: 'Cadências', desc: 'Como a frase termina', padrao: { ab: ['fechada', 'aberta'], itens: ['aut', 'sem'], tons: ['maior'], tempo: 1 },
     niveis: [['Autêntica ou semicadência', {}], ['Com a plagal', { itens: ['aut', 'pla', 'sem'] }], ['Com a deceptiva', { itens: ['aut', 'pla', 'sem', 'dec'] }], ['Perfeita ou imperfeita', { itens: ['pac', 'iac'] }], ['Todas, tom maior', { itens: ['pac', 'iac', 'pla', 'sem', 'dec'] }], ['Todas, tom menor', { itens: ['pac', 'iac', 'pla', 'sem', 'dec'], tons: ['menor'] }], ['Todas, maior e menor', { itens: ['pac', 'iac', 'pla', 'sem', 'dec'], tons: ['maior', 'menor'] }]],
-    campos: [{ k: 'itens', r: 'Cadências', t: 'varios', ops: opsDe(CADENCIAS) }, C_TONS, C_TEMPO],
+    campos: [{ k: 'itens', r: 'Cadências', t: 'varios', ops: opsDe(CADENCIAS) }, C_AB, C_TONS, C_TEMPO],
     gera(c) {
       const a = sorteia('cadencias', c.itens), { tom, menor } = tomDe(c), [tab] = HARM.classica[menor ? 'menor' : 'maior'], I = menor ? 'i' : 'I', IV = menor ? 'iv' : 'IV', ii = menor ? 'ii°6' : 'ii6', vi = menor ? 'VI' : 'vi', pre = um([[I, IV], [I, ii], [I, vi, IV], [I, vi, ii], [I, 'V', I, IV], [I, 'V', vi, IV], [I, IV, I, ii], [I, 'V', I, ii]]), arm = armadura(tom, menor), d = .98 * c.tempo, G = {};
-      const fr = { pac: [...pre, 'V7', I], iac: [...pre, 'V7', I], aut: [...pre, um(['V', 'V7']), I], pla: [I, 'V', I, IV, I], sem: [...pre, 'V'], dec: [...pre, 'V7', vi] }, de = x => G[x] ||= { g: fr[x], v: conduz(fr[x].map(g => montaAcorde(tom, tab, g)), { fim: x === 'iac' ? [1, 2] : x === 'pac' ? [0] : null }) }, som = (x, k = 1) => coral(de(x).v, d * k);
+      const jeito = jeitoDe(c.ab), fr = { pac: [...pre, 'V7', I], iac: [...pre, 'V7', I], aut: [...pre, um(['V', 'V7']), I], pla: [I, 'V', I, IV, I], sem: [...pre, 'V'], dec: [...pre, 'V7', vi] }, de = x => G[x] ||= { g: fr[x], v: conduz(fr[x].map(g => montaAcorde(tom, tab, g)), { jeito, fim: x === 'iac' ? [1, 2] : x === 'pac' ? [0] : null }) }, som = (x, k = 1) => coral(de(x).v, d * k);
       return { tipo: 'pad', certa: a, colunas: c.itens.length > 3 ? 1 : 1, pergunta: 'Como a frase termina?', sub: nomeTom(tom, menor), opcoes: Object.keys(CADENCIAS).filter(k => c.itens.includes(k)).map(k => ({ id: k, r: CADENCIAS[k][0] })), toca: () => som(a), extras: [['Só o final', () => coral(de(a).v.slice(-2), d * 1.15, { i: de(a).v.length - 2 })], ['Só o baixo', () => segue(de(a).v.map(v => v[0]), d).map((e, i) => ({ ...e, i: `${i}.0` }))]], vazia: cenaCoral({ n: fr[a].length, arm, medir: de(a).v }), variante: x => ({ evs: som(x), cena: cenaCoral({ n: fr[x].length, arm, vs: de(x).v, rots: fr[x], rot: fr[x].join(', ') }) }), titulo: x => CADENCIAS[x][0], detalhe: menor && a !== 'sem' ? CADENCIAS[a][1].replace('V7 e I,', 'V7 e i,').replace('IV e I:', 'iv e i:') : CADENCIAS[a][1], fala: 'c_' + a };
     }
   },
@@ -3553,8 +3561,8 @@ const EXS = [
     niveis: [['Fica ou vai para a dominante', {}], ['Dominante ou relativa menor', { maior: ['0', 'V', 'vi'] }], ['Dominante ou subdominante', { maior: ['0', 'V', 'IV'] }], ['Partindo de tom menor', { tons: ['menor'], menor: ['0', 'III', 'v'] }], ['Todos os tons vizinhos do maior', { maior: Object.keys(MODULA.maior) }], ['Todos os tons vizinhos do menor', { tons: ['menor'], menor: Object.keys(MODULA.menor) }]],
     campos: [{ ...C_TONS, r: 'Tom de partida' }, { k: 'maior', r: 'Destinos partindo de tom maior', t: 'varios', ops: opsDe(MODULA.maior) }, { k: 'menor', r: 'Destinos partindo de tom menor', t: 'varios', ops: opsDe(MODULA.menor) }, C_TEMPO],
     gera(c) {
-      let tom, menor; do { ({ tom, menor } = tomDe(c)); } while (Math.abs(armadura(tom, menor)) > 3); const mo = menor ? 'menor' : 'maior', M = MODULA[mo], ids = Object.keys(M).filter(k => c[mo].includes(k)), a = sorteia('modulacoes', ids), d = .92 * c.tempo, arm = armadura(tom, menor), G = {}, base = um(menor ? [['i', 'iv', 'V7', 'i'], ['i', 'ii°6', 'V7', 'i'], ['i', 'VI', 'V7', 'i'], ['i', 'iv', 'V', 'i']] : [['I', 'IV', 'V7', 'I'], ['I', 'ii6', 'V7', 'I'], ['I', 'vi', 'V7', 'I'], ['I', 'IV', 'V', 'I']]), fm = um([0, 1]);
-      const de = x => G[x] ||= (() => { const t2 = x === '0' ? tom : sobe(tom, M[x][1]), m2 = x === '0' ? menor : !!M[x][2], g2 = m2 ? [['ii°6', 'iv'][fm], 'V7', 'i'] : [['ii6', 'IV'][fm], 'V7', 'I'], ta = HARM.classica[mo][0], tb = HARM.classica[m2 ? 'menor' : 'maior'][0]; return { t2, m2, g: [...base, ...g2], v: conduz([...base.map(g => montaAcorde(tom, ta, g)), ...g2.map(g => montaAcorde(t2, tb, g))], { fim: [0] }) }; })();
+      let tom, menor; do { ({ tom, menor } = tomDe(c)); } while (Math.abs(armadura(tom, menor)) > 3); const mo = menor ? 'menor' : 'maior', M = MODULA[mo], ids = Object.keys(M).filter(k => c[mo].includes(k)), a = sorteia('modulacoes', ids), d = .92 * c.tempo, arm = armadura(tom, menor), G = {}, base = um(menor ? [['i', 'iv', 'V7', 'i'], ['i', 'ii°6', 'V7', 'i'], ['i', 'VI', 'V7', 'i'], ['i', 'iv', 'V', 'i']] : [['I', 'IV', 'V7', 'I'], ['I', 'ii6', 'V7', 'I'], ['I', 'vi', 'V7', 'I'], ['I', 'IV', 'V', 'I']]), fm = um([0, 1]), jeito = jeitoDe();
+      const de = x => G[x] ||= (() => { const t2 = x === '0' ? tom : sobe(tom, M[x][1]), m2 = x === '0' ? menor : !!M[x][2], g2 = m2 ? [['ii°6', 'iv'][fm], 'V7', 'i'] : [['ii6', 'IV'][fm], 'V7', 'I'], ta = HARM.classica[mo][0], tb = HARM.classica[m2 ? 'menor' : 'maior'][0]; return { t2, m2, g: [...base, ...g2], v: conduz([...base.map(g => montaAcorde(tom, ta, g)), ...g2.map(g => montaAcorde(t2, tb, g))], { fim: [0], jeito }) }; })();
       return { tipo: 'pad', certa: a, colunas: 1, pergunta: 'Para onde a música foi?', sub: `Começa em ${nomeTom(tom, menor)}.`, opcoes: ids.map(k => ({ id: k, r: M[k][0] })), toca: () => coral(de(a).v, d), extras: [['Tom inicial', () => coral([de(a).v[0]], 1.6)], ['Tom final', () => coral([de(a).v[6]], 1.6, { i: 6 })]], vazia: cenaCoral({ n: 7, arm, medir: de(a).v }), variante: x => ({ evs: coral(de(x).v, d), cena: cenaCoral({ n: 7, arm, vs: de(x).v, rots: de(x).g, rot: M[x][0] }) }), titulo: x => M[x][0], detalhe: a === '0' ? `Fica em ${nomeTom(tom, menor)} do começo ao fim.` : `Vai de ${nomeTom(tom, menor)} para ${nomeTom(de(a).t2, de(a).m2)}. Os três últimos graus já contam no tom novo.`, fala: 'm_' + mo + '_' + a };
     }
   },
