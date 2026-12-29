@@ -2630,6 +2630,9 @@ const FALA = {
 // ===== Graus da escala =====
 const GRAUS = { 1: ['1', [0, 0]], b2: ['♭2', [1, 1]], 2: ['2', [1, 2]], b3: ['♭3', [2, 3]], 3: ['3', [2, 4]], 4: ['4', [3, 5]], s4: ['♯4', [3, 6]], 5: ['5', [4, 7]], b6: ['♭6', [5, 8]], 6: ['6', [5, 9]], b7: ['♭7', [6, 10]], 7: ['7', [6, 11]] };
 const ORDEM_GRAUS = ['1', 'b2', '2', 'b3', '3', '4', 's4', '5', 'b6', '6', 'b7', '7'];
+// sobre o drone, a voz diz a distância até a tônica: "segunda maior" em vez de "segundo grau"
+const INT_DO_GRAU = { b2: 'm2', 2: 'M2', b3: 'm3', 3: 'M3', 4: 'P4', s4: 'TT', 5: 'P5', b6: 'm6', 6: 'M6', b7: 'm7', 7: 'M7' };
+const falaInt = g => INT_DO_GRAU[g] ? 'i_' + INT_DO_GRAU[g] : 'f_T', nomeInt = g => INT_DO_GRAU[g] ? INT[INT_DO_GRAU[g]].n : 'Tônica';
 const DIATONICOS = { maior: ['1', '2', '3', '4', '5', '6', '7'], menor: ['1', '2', 'b3', '4', '5', 'b6', 'b7'] };
 
 // ===== Harmonia funcional =====
@@ -2966,8 +2969,10 @@ const Som = (() => {
   // ---- drone: som contínuo que segura a tônica por baixo das notas ----
   let dr = null, drAlvo = null, drVez = 0; const VOL = { baixo: .14, medio: .27, alto: .44 }, volDrone = () => VOL[Geral.drone] || VOL.medio;
   function soltaDrone(seg) { if (!dr) return; const x = dr; dr = null; try { const t = x.ctx.currentTime; x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(0, t, seg / 3); x.src.forEach(n => n.stop(t + seg * 2)); } catch (e) { } }
-  const vozesDrone = d => [['cordas', d.m, .6], ['cordas', d.m + 12, .55], ['orgao', d.m + 12, .16], ...(d.quinta ? [['cordas', d.m + 7, .42]] : [])];
-  const preparaDrone = d => Promise.all(vozesDrone(d).map(async ([i, m, v]) => ({ s: notas[i + ':' + perto(await prepara([{ m }], i), m)], m, v })));
+  // cada voz: instrumento, nota, volume e, quando importa, de que amostra ela sai. O pedal, uma oitava abaixo, vem de um tubo de órgão quase sem harmônicos,
+  // que não bate com as cordas. As cordas do meio usam as amostras com mais grave: com as outras, o drone ficava fino de si♭ a fá
+  const vozesDrone = d => [['orgao', d.m - 12, 1.1 - .02 * (d.m - 40), 48], ['cordas', d.m, .68, d.m < 46 ? 43 : d.m < 49 ? 47 : 50], ['cordas', d.m + 12, .34], ['orgao', d.m + 12, .12], ...(d.quinta ? [['cordas', d.m + 7, .42]] : [])];
+  const preparaDrone = d => Promise.all(vozesDrone(d).map(async ([i, m, v, k = m]) => ({ s: notas[i + ':' + perto(await prepara([{ m: k }], i), k)], m, v })));
   function montaDrone(c, destino, ps, t) {
     const g = c.createGain(); g.connect(destino); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volDrone(), t + 1.1);
     const src = ps.map(({ s, m, v }) => { const n = c.createBufferSource(), a = c.createGain(); n.buffer = s.b; n.loop = true; n.loopStart = s.ls; n.loopEnd = s.le; n.playbackRate.value = 2 ** ((m - s.k) / 12); a.gain.value = v; n.connect(a); a.connect(g); n.start(t, s.ini); return n; });
@@ -3941,9 +3946,9 @@ const EXS = [
       const comum = { drone: { m: 40 + mod(midi(t) - 40, 12), quinta: c.quinta }, pergunta: c.n > 1 ? 'Quais notas você ouviu?' : 'Que nota é esta?', sub: `O drone é o 1: ${nomeMin(t)}.`, teclas, opcoes: ops, extras: [[T => T.mudo ? 'Ligar drone' : 'Calar drone', null, T => { T.mudo = !T.mudo; Som.drone(T.mudo ? null : T.q.drone); }], ['Devagar', () => segue(ps, d * 1.6)]], toca: () => segue(ps, d, { ult: 2.2 }) };
       if (c.n === 1) {
         const a = certa[0], esc = DIATONICOS[menor ? 'menor' : 'maior'].map(g => sobe(oit(t, alt[0]), GRAUS[g][1])).concat(oit(t, alt[0] + 1)), cam = () => { const m = midi(p(a)); return m - midi(oit(t, alt[0])) > 6 ? esc.filter(q => midi(q) > m) : esc.filter(q => midi(q) < m).reverse(); }, clave = escolheClave(med);
-        return { ...comum, tipo: 'pad', certa: a, vazia: cenaNotas({ medir: med, clave, arm, rots: [''] }), variante: x => ({ evs: segue([p(x)], 1.2, { ult: 1.8 }), cena: cenaNotas({ grupos: [{ ps: [p(x)] }], medir: med, clave, arm, rots: [GRAUS[x][0]], rot: `Grau ${GRAUS[x][0]}: ${nomeMin(p(x))}` }) }), titulo: x => `Grau ${GRAUS[x][0]}`, detalhe: `${nomeNota(ps[0])}. ${SENTE[a]}`, aposta: ['Até a tônica', () => segue([p(a), ...cam()], .5).map(e => ({ ...e, i: e.i === '0' ? '0' : undefined }))], fala: 'g_' + a };
+        return { ...comum, tipo: 'pad', certa: a, vazia: cenaNotas({ medir: med, clave, arm, rots: [''] }), variante: x => ({ evs: segue([p(x)], 1.2, { ult: 1.8 }), cena: cenaNotas({ grupos: [{ ps: [p(x)] }], medir: med, clave, arm, rots: [GRAUS[x][0]], rot: `Grau ${GRAUS[x][0]}: ${nomeMin(p(x))}` }) }), titulo: x => `Grau ${GRAUS[x][0]}`, detalhe: `${nomeNota(ps[0])}. ${SENTE[a]}`, aposta: ['Até a tônica', () => segue([p(a), ...cam()], .5).map(e => ({ ...e, i: e.i === '0' ? '0' : undefined }))], fala: falaInt(a), dito: nomeInt(a) };
       }
-      return { ...comum, tipo: 'seq', fone: () => segue(ps, d, { ult: 1.6 }), fala: certa.map(g => 'g_' + g), certa, dadas: {}, n: c.n, minha: l => segue(l.map((g, i) => g ? p(g, i) : t), d), previa: g => semId(segue([p(g)], .9)), chave: g => g, cena: st => cenaGraus({ n: c.n, arm, ps, st, certa, dupla: no > 2 }), detalhe: `${maiuscula(nomes(ps))}.` };
+      return { ...comum, tipo: 'seq', fone: () => segue(ps, d, { ult: 1.6 }), fala: certa.map(falaInt), dito: maiuscula(lista(certa.map(g => nomeInt(g).toLowerCase()))), certa, dadas: {}, n: c.n, minha: l => segue(l.map((g, i) => g ? p(g, i) : t), d), previa: g => semId(segue([p(g)], .9)), chave: g => g, cena: st => cenaGraus({ n: c.n, arm, ps, st, certa, dupla: no > 2 }), detalhe: `${maiuscula(nomes(ps))}.` };
     }
   },
   {
@@ -4828,7 +4833,7 @@ function telaFone() {
 async function preparaFone(c, prog) {
   const taxa = 22050, partes = [], cues = []; let t = 0, i = 0; const alvo = c.min * 60; let inst = Som.escolhe();
   const grava = async (q, ex, ini) => {
-    const vezes = (u, n) => faixa(n).flatMap(i => depois(u, i * (fimDe(u) + .7))), e1 = vezes(q.toca(), c.vezes || 1), e2 = vezes(q.fone ? q.fone() : q.variante(q.certa).evs, c.depois ?? 1), t1 = fimDe(e1) + ini + .1, tf = t1 + c.pausa * (q.fone ? 1.5 : 1), falas = []; let tz = tf; for (const z of [].concat(q.fala)) { falas.push({ t: tz, z, v: .95 }); tz += await Som.duracao(z) + .06; }
+    const vezes = (u, n) => faixa(n).flatMap(i => depois(u, i * (fimDe(u) + .7))), e1 = vezes(q.toca(), c.vezes || 1), e2 = vezes(q.fone ? q.fone() : q.variante(q.certa).evs, c.depois ?? 1), t1 = fimDe(e1) + ini + .1, tf = t1 + c.pausa * (q.fone ? 1.5 : 1), falas = []; let tz = tf; for (const z of [].concat(q.fala)) { falas.push({ t: tz, z, v: .95 }); tz += await Som.duracao(z) + (q.fone ? .2 : .06); }
     const t2 = tz + .34, fim = t2 + fimDe(e2) + 1; const evs = [...depois(e1, ini), ...falas, ...depois(e2, t2)];
     const p = await Som.grava(evs, fim, taxa, inst); partes.push(p); cues.push({ t, rev: t + tf, fim: t + fim, q, ex, e1: depois(e1, ini), e2: depois(e2, t2) }); t += fim; prog(Math.min(1, t / alvo)); await new Promise(r => setTimeout(r)); return p;
   };
@@ -4849,7 +4854,7 @@ function telaTocador(comeca) {
   function sai() { a.pause(); telaInicio(); }
   const pinta = () => {
     if (pal.morto) return; const t = a.currentTime, i = Math.max(0, Fone.cues.findIndex(x => t < x.fim)), c = Fone.cues[i]; if (!c) return; const r = t >= c.rev; if (document.activeElement !== linha) linha.value = t; tempo.textContent = relogio(t); resta.textContent = '-' + relogio(Math.max(0, Fone.dur - t)); bp.innerHTML = ic(a.paused ? 'toca' : 'pausa'); bp.setAttribute('aria-label', a.paused ? 'Tocar' : 'Pausar');
-    if (i !== k || r !== rev) { k = i; rev = r; no.className = 'treino fone f' + c.ex.fam; corBarra(); const seq = c.q.fone && c.q.cena; tit.innerHTML = r ? (seq ? c.q.certa.map(g => GRAUS[g][0]).join(' ') : c.q.titulo(c.q.certa)) : c.q.pergunta; sub.innerHTML = r ? c.q.detalhe : c.ex.nome; const at = { evs: (r ? c.e2 : c.e1).slice().sort((x, y) => x.t - y.t) }; pal.mostra(seq ? c.q.cena(r ? { resp: c.q.certa, sel: -1, ver: true } : { resp: c.q.certa.map(() => null), sel: -1 }) : r ? c.q.variante(c.q.certa).cena : c.q.vazia, r ? { nasce: 1 } : {}); pal.segue(at, r, { pos: () => a.currentTime - c.t, vivo: () => !a.paused && k === i && rev === r }); while (pal.k < at.evs.length && at.evs[pal.k].t < t - c.t - .15) pal.k++; }
+    if (i !== k || r !== rev) { k = i; rev = r; no.className = 'treino fone f' + c.ex.fam; corBarra(); const seq = c.q.fone && c.q.cena; tit.innerHTML = r ? (seq ? c.q.certa.map(g => GRAUS[g][0]).join(' ') : c.q.dito || c.q.titulo(c.q.certa)) : c.q.pergunta; sub.innerHTML = r ? (seq && c.q.dito ? c.q.dito + '. ' : '') + c.q.detalhe : c.ex.nome; const at = { evs: (r ? c.e2 : c.e1).slice().sort((x, y) => x.t - y.t) }; pal.mostra(seq ? c.q.cena(r ? { resp: c.q.certa, sel: -1, ver: true } : { resp: c.q.certa.map(() => null), sel: -1 }) : r ? c.q.variante(c.q.certa).cena : c.q.vazia, r ? { nasce: 1 } : {}); pal.segue(at, r, { pos: () => a.currentTime - c.t, vivo: () => !a.paused && k === i && rev === r }); while (pal.k < at.evs.length && at.evs[pal.k].t < t - c.t - .15) pal.k++; }
   }, laco = () => { pinta(); raf = setTimeout(laco, 120); };
   troca(no, { nivel: 1, volta: sai, pronta() { pal = new Palco(pt, {}); laco(); if (comeca) a.play().catch(() => { }); a.onplay = a.onpause = () => { k = -1; pinta(); }; }, fecha() { clearTimeout(raf); pal.fecha(); a.onplay = a.onpause = null; }, tecla: e => { if (e.key === ' ') { e.preventDefault(); bp.click(); } if (e.key === 'ArrowRight') pula(1); if (e.key === 'ArrowLeft') pula(-1); } });
 }
@@ -4917,7 +4922,7 @@ function telaAjustes() {
 }
 function folhaSemSom() { folha('Estou sem som', h('ol.passos', {}, h('li', {}, 'Aumente o volume com o app aberto e o som tocando.'), h('li', {}, 'Veja se o som não está indo para um fone Bluetooth que ficou conectado.'), h('li', {}, 'Feche o app por completo e abra de novo.'), h('li', {}, 'No iPhone com iOS 26.0 ou 26.1, apps da tela de início podem ficar mudos depois de reabertos, por um defeito do sistema. Atualize o iPhone ou abra o endereço do app direto no Safari: ele também funciona sem internet lá.'))); }
 
-const VERSAO = '29/12/2026, 07:23'; // dia e hora de Brasília
+const VERSAO = '29/12/2026, 10:39'; // dia e hora de Brasília
 // ===== Instalação e funcionamento sem internet =====
 const Inst = { site: !!document.querySelector('link[rel=manifest]') && location.protocol.startsWith('http'), arquivo: /^(file|content):/.test(location.protocol), pwa: matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android: /Android/.test(navigator.userAgent), estado: 0, evento: null, nova: false, tocou: false };
 addEventListener('pointerdown', () => { Inst.tocou = true; }, { capture: true, once: true }); addEventListener('keydown', () => { Inst.tocou = true; }, { capture: true, once: true });
