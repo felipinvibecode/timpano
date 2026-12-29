@@ -9,6 +9,7 @@ Treino de ouvido em português, gratuito e sem anúncios. Funciona no navegador,
 - Treino de hoje, com revisão do que a pessoa confunde e dos exercícios esquecidos
 - Modo fone, para treinar com a tela apagada
 - Cópia do progresso em arquivo, para trocar de celular
+- Treino por link: quem ensina escolhe um nível e manda; quem recebe treina sem cadastro e pode devolver o resultado por mensagem. O treino vai escrito no próprio endereço
 
 ## Arquivos
 
