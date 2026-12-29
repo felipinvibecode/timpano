@@ -2467,7 +2467,10 @@ const nomeMin = p => { const n = nomeNota(p); return typeof Geral !== 'undefined
 const lista = ns => ns.length < 2 ? ns.join('') : ns.slice(0, -1).join(', ') + ' e ' + ns.at(-1);
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 // leva a nota para a primeira oitava com midi >= lo
-const emRegiao = (p, lo) => { let q = p; while (midi(q) < lo) q = oit(q, 1); while (midi(q) - 12 >= lo) q = oit(q, -1); return q; };
+// Reg desloca a região onde o exercício escolhe as notas, em semitons (opção Registro). A harmonia a quatro vozes usa naRegiao, que não muda
+let Reg = 0;
+const emRegiao = (p, lo) => naRegiao(p, lo + Reg);
+const naRegiao = (p, lo) => { let q = p; while (midi(q) < lo) q = oit(q, 1); while (midi(q) - 12 >= lo) q = oit(q, -1); return q; };
 const QUINTAS = [0, 2, 4, -1, 1, 3, 5];
 const armadura = (t, menor) => { const k = menor ? sobe(t, [2, 3]) : t; return QUINTAS[mod(k.s, 7)] + 7 * k.a; };
 const N = (l, a = 0) => ({ s: 28 + l, a });
@@ -2491,7 +2494,7 @@ const grafiaRaiz = (q, ints) => { const peso = p => ints.reduce((k, i) => { cons
 function raizPara(ints, lo, hi, tira = () => um(RAIZES)) {
   let r = N(0);
   for (let i = 0; i < 120; i++) {
-    const q = emRegiao(grafiaRaiz(tira(), ints), lo), n = Math.floor((hi - midi(q)) / 12); if (n < 0) continue; // tom por igual e, se couber em mais de uma oitava, oitava por igual
+    const q = emRegiao(grafiaRaiz(tira(), ints), lo), n = Math.floor((hi + Reg - midi(q)) / 12); if (n < 0) continue; // tom por igual e, se couber em mais de uma oitava, oitava por igual
     r = oit(q, rnd(n + 1)); if (ints.every(x => Math.abs(sobe(r, x).a) <= 1)) return r;
   }
   return emRegiao(N(0), lo);
@@ -2698,13 +2701,13 @@ const jeitoDe = ab => ({ ab: saco('ab' + (ab || ''), ab && ab.length ? ab : ['fe
 function conduz(acs, { fim = null, popular = false, jeito = jeitoDe() } = {}) {
   let ant = null;
   const baixos = acs.map(c => {
-    let b = emRegiao(c.tons[c.inv], 40); const a = oit(b, 1);
+    let b = naRegiao(c.tons[c.inv], 40); const a = oit(b, 1);
     if (midi(a) <= 57 && (ant === null ? midi(b) < 43 || jeito.agudo : Math.abs(midi(a) - ant) < Math.abs(midi(b) - ant))) b = a;
     ant = midi(b); return b;
   });
   const cands = acs.map((c, i) => {
     const q5 = ACORDES[c.q]?.[2] || [], justa = q5[2]?.[1] === 7, solta = jeito.sem5 && justa && !c.t && q5.length === 4 && q5[1][1] !== 3, pool = [];
-    c.tons.forEach((t, k) => { for (let p = emRegiao(t, 48); midi(p) <= 79; p = oit(p, 1)) pool.push({ p, m: midi(p), k }); });
+    c.tons.forEach((t, k) => { for (let p = naRegiao(t, 48); midi(p) <= 79; p = oit(p, 1)) pool.push({ p, m: midi(p), k }); });
     pool.sort((x, y) => x.m - y.m);
     const out = [], bm = midi(baixos[i]);
     for (const t of pool) if (t.m > bm && t.m <= 67) for (const a of pool) if (a.m > t.m && a.m >= 53 && a.m <= 74 && a.m - t.m <= 12) for (const s of pool) if (s.m > a.m && s.m >= 60 && s.m - a.m <= 12) {
@@ -2935,10 +2938,14 @@ const Som = (() => {
       return notas[id] = { b, k, gan, ls: c[3], le: c[4], ini: Math.max(0, i / b.sampleRate - .002), dur: (j - i) / b.sampleRate };
     });
   }
+  // a gravação de sol 2 das cordas é quase um som puro e some no grave: ali entram as vizinhas, mais cheias (o drone continua com ela)
+  const escolhe = (p, e, inst) => inst === 'cordas' && !e.cru && e.m > 41 && e.m < 46 ? (e.m < 44 ? 40 : 47) : perto(p, e.m);
+  // e do lá 3 (última linha da clave de fá) para baixo as cordas e as madeiras ganham volume aos poucos, porque o ouvido e o alto-falante perdem o grave
+  const reforco = (inst, m) => m < 58 && (inst === 'cordas' || inst === 'sopros') ? 10 ** (Math.min(inst === 'cordas' && m < 44 ? 3.5 : 5, (58 - m) * .55) / 20) : 1;
   const perto = (p, m) => p.chaves.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a);
   async function prepara(evs, inst) {
     const falta = new Set(); const p = evs.some(e => e.m != null) ? await abre(inst) : null;
-    for (const e of evs) { if (e.m != null) falta.add(inst + ':' + perto(p, e.m)); else if (e.p) falta.add('perc:' + e.p); else if (e.z) falta.add('voz:' + e.z); }
+    for (const e of evs) { if (e.m != null) falta.add(inst + ':' + escolhe(p, e, inst)); else if (e.p) falta.add('perc:' + e.p); else if (e.z) falta.add('voz:' + e.z); }
     await Promise.all([...falta].map(x => { const i = x.indexOf(':'); return amostra(x.slice(0, i), i > 0 && /^-?\d+$/.test(x.slice(i + 1)) ? +x.slice(i + 1) : x.slice(i + 1)); }));
     return p;
   }
@@ -2954,11 +2961,11 @@ const Som = (() => {
   function poe(ac, dest, evs, t0, inst, p) {
     const juntos = {}, ja = {}; evs.forEach(e => { if (e.m != null) { const k = e.t.toFixed(2); juntos[k] = (juntos[k] || 0) + 1; } });
     for (const e of evs) {
-      const s = e.m != null ? notas[inst + ':' + perto(p, e.m)] : e.p ? notas['perc:' + e.p] : notas['voz:' + e.z]; if (!s || !s.b) continue;
+      const s = e.m != null ? notas[inst + ':' + escolhe(p, e, inst)] : e.p ? notas['perc:' + e.p] : notas['voz:' + e.z]; if (!s || !s.b) continue;
       const src = ac.createBufferSource(), g = ac.createGain(), k0 = e.t.toFixed(2), t = t0 + e.t + (e.m != null ? (ja[k0] = (ja[k0] ?? -1) + 1) * .0045 : 0); src.buffer = s.b; src.connect(g); g.connect(e.z ? ac.destination : dest);
       if (e.m == null) { g.gain.value = (e.v ?? .8) * (e.z ? s.gan : .8); src.start(t, s.ini); continue; }
       src.playbackRate.value = 2 ** ((e.m + (e.c || 0) / 100 - s.k) / 12);
-      const a = (e.v ?? .8) * .95 / juntos[e.t.toFixed(2)] ** .55, d = Math.max(.06, e.d);
+      const a = (e.v ?? .8) * .95 * reforco(inst, e.m) / juntos[e.t.toFixed(2)] ** .55, d = Math.max(.06, e.d);
       if (s.le) {
         src.loop = true; src.loopStart = s.ls; src.loopEnd = s.le;
         g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .012); g.gain.setValueAtTime(a, t + Math.max(.02, d - .05)); g.gain.linearRampToValueAtTime(0, t + d + .1); src.start(t, s.ini); src.stop(t + d + .14);
@@ -2972,7 +2979,7 @@ const Som = (() => {
   // cada voz: instrumento, nota, volume e, quando importa, de que amostra ela sai. O pedal, uma oitava abaixo, vem de um tubo de órgão quase sem harmônicos,
   // que não bate com as cordas. As cordas do meio usam as amostras com mais grave: com as outras, o drone ficava fino de si♭ a fá
   const vozesDrone = d => [['orgao', d.m - 12, 1.1 - .02 * (d.m - 40), 48], ['cordas', d.m, .68, d.m < 46 ? 43 : d.m < 49 ? 47 : 50], ['cordas', d.m + 12, .34], ['orgao', d.m + 12, .12], ...(d.quinta ? [['cordas', d.m + 7, .42]] : [])];
-  const preparaDrone = d => Promise.all(vozesDrone(d).map(async ([i, m, v, k = m]) => ({ s: notas[i + ':' + perto(await prepara([{ m: k }], i), k)], m, v })));
+  const preparaDrone = d => Promise.all(vozesDrone(d).map(async ([i, m, v, k = m]) => ({ s: notas[i + ':' + perto(await prepara([{ m: k, cru: 1 }], i), k)], m, v })));
   function montaDrone(c, destino, ps, t) {
     const g = c.createGain(); g.connect(destino); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volDrone(), t + 1.1);
     const src = ps.map(({ s, m, v }) => { const n = c.createBufferSource(), a = c.createGain(); n.buffer = s.b; n.loop = true; n.loopStart = s.ls; n.loopEnd = s.le; n.playbackRate.value = 2 ** ((m - s.k) / 12); a.gain.value = v; n.connect(a); a.connect(g); n.start(t, s.ini); return n; });
@@ -3067,7 +3074,7 @@ const Mem = {
   m: {}, le(k, d) { try { const v = localStorage.getItem('timpano2.' + k); return v ? JSON.parse(v) : d; } catch (e) { return this.m[k] ?? d; } },
   poe(k, v) { this.m[k] = v; try { localStorage.setItem('timpano2.' + k, JSON.stringify(v)); } catch (e) { } }
 };
-const Geral = { inst: 'piano', nomes: 'dore', tema: 'auto', pergs: 'auto', troca: true, responde: false, drone: 'medio', oitavas: 'nivel', saltos: 'livre', tam: 'medio', auto: false, vibra: true, entrada: 'teclado', ...Mem.le('geral', {}) };
+const Geral = { inst: 'piano', nomes: 'dore', tema: 'auto', pergs: 'auto', troca: true, responde: false, drone: 'medio', oitavas: 'nivel', saltos: 'livre', registro: 'medio', tam: 'medio', auto: false, vibra: true, entrada: 'teclado', ...Mem.le('geral', {}) };
 if (Geral.total != null) { if (Geral.total !== 10) Geral.pergs = Geral.total; delete Geral.total; } // ajuste antigo
 const Est = { itens: {}, trocas: {}, dias: {}, niveis: {}, atual: {}, cfg: {}, ...Mem.le('est', {}) };
 // a lista de níveis mudou duas vezes: leva quem já treinava para o nível equivalente.
@@ -3975,10 +3982,10 @@ const EXS = [
       if (!this.tom) this.antes(0, c); const t = this.tom, ids = ORDEM_GRAUS.filter(g => c.itens.includes(g)), menor = ids.includes('b3') && !ids.includes('3'), arm = ids.length > 9 ? 0 : limita(armadura(t, menor), -7, 7), d = .85 * c.tempo, livre = Geral.saltos === 'livre', certa = [];
       if (livre) for (let i = 0; i < c.n; i++) certa.push(sorteia('drone', c.n > 1 && ids.length > 1 ? ids.filter(x => x !== certa[i - 1]) : ids));
       // a mesma nota aparece em várias regiões; cada região sai uma vez antes de repetir
-      const no = Geral.oitavas === 'nivel' ? c.oit || 1 : Geral.oitavas, OITS = [[0], [0, 1], [-1, 0, 1], [-1, 0, 1, 2], [-2, -1, 0, 1, 2]][no - 1], cabe = (g, k) => { const m = midi(t) + GRAUS[g][1][1] + 12 * k; return m >= 38 && m <= 93; };
+      const no = Geral.oitavas === 'nivel' ? c.oit || 1 : Geral.oitavas, OITS = [[0], [0, 1], [-1, 0, 1], [-1, 0, 1, 2], [-2, -1, 0, 1, 2]][no - 1].map(k => k + Math.sign(Reg)), cabe = (g, k) => { const m = midi(t) + GRAUS[g][1][1] + 12 * k; return m >= 38 && m <= 93; };
       // a primeira nota também fica perto da última pergunta, enquanto o tom não muda
       const cam0 = livre ? null : caminha('drone', c.n, ids, OITS.length ? OITS : [0], midi(t), this.ult?.t === midi(t) ? this.ult.m : null); if (cam0) { certa.push(...cam0.map(x => x.g)); this.ult = { t: midi(t), m: cam0.at(-1).m }; }
-      const alt = cam0 ? cam0.map(x => x.k) : certa.map(g => { const o = OITS.filter(k => cabe(g, k)); for (let k = 0; k < 9; k++) { const x = saco('oit' + no, OITS); if (o.includes(x)) return x; } return um(o); }), p = (g, i = 0) => oit(sobe(t, GRAUS[g][1]), alt[i] || 0), ps = certa.map(p), med = ids.map(g => p(g)), teclas = ids.length > 7 ? 1 : 0, ops = ids.map(g => ({ id: g, r: GRAUS[g][0], h: GRAUS[g][1][1] }));
+      const alt = cam0 ? cam0.map(x => x.k) : certa.map(g => { const o = OITS.filter(k => cabe(g, k)); for (let k = 0; k < 9; k++) { const x = saco('oit' + no + (Reg ? Math.sign(Reg) : ''), OITS); if (o.includes(x)) return x; } return um(o); }), p = (g, i = 0) => oit(sobe(t, GRAUS[g][1]), alt[i] || 0), ps = certa.map(p), med = ids.map(g => p(g)), teclas = ids.length > 7 ? 1 : 0, ops = ids.map(g => ({ id: g, r: GRAUS[g][0], h: GRAUS[g][1][1] }));
       const comum = { drone: { m: 40 + mod(midi(t) - 40, 12), quinta: c.quinta }, pergunta: c.n > 1 ? 'Quais notas você ouviu?' : 'Que nota é esta?', sub: `O drone é o 1: ${nomeMin(t)}.`, teclas, opcoes: ops, extras: [[T => T.mudo ? 'Ligar drone' : 'Calar drone', null, T => { T.mudo = !T.mudo; Som.drone(T.mudo ? null : T.q.drone); }], ['Devagar', () => segue(ps, d * 1.6)]], toca: () => segue(ps, d, { ult: 2.2 }) };
       if (c.n === 1) {
         const a = certa[0], esc = DIATONICOS[menor ? 'menor' : 'maior'].map(g => sobe(oit(t, alt[0]), GRAUS[g][1])).concat(oit(t, alt[0] + 1)), cam = () => { const m = midi(p(a)); return m - midi(oit(t, alt[0])) > 6 ? esc.filter(q => midi(q) > m) : esc.filter(q => midi(q) < m).reverse(); }, clave = escolheClave(med);
@@ -4065,7 +4072,7 @@ const EXS = [
     niveis: [['Tríade maior: fundamental ou 1ª', { ab: ['fechada'] }], ['Tríade maior: as três posições', { itens: ['0', '1', '2'], ab: ['fechada'] }], ['Tríade menor: as três posições', { itens: ['0', '1', '2'], q: ['m'], ab: ['fechada'] }], ['Maior e menor, também abertas', { itens: ['0', '1', '2'], q: ['M', 'm'] }], ['Maior, menor e diminuta', { itens: ['0', '1', '2'], q: ['M', 'm', 'd'] }], ['7: fundamental ou 3ª inversão', { itens: ['0', '3'], q: ['7'] }], ['7: as quatro posições', { itens: ['0', '1', '2', '3'], q: ['7'] }], ['7M e m7: as quatro posições', { itens: ['0', '1', '2', '3'], q: ['7M', 'm7'] }], ['7M, 7, m7 e m7(♭5)', { itens: ['0', '1', '2', '3'], q: ['7M', '7', 'm7', 'hd'] }], ['m(7M) e 7M(♯5)', { itens: ['0', '1', '2', '3'], q: ['mM', '7Ms5'] }], ['Tríade maior: 1ª ou 2ª inversão', { itens: ['1', '2'], ab: ['fechada'] }], ['Tríade maior: as três, também abertas', { itens: ['0', '1', '2'] }], ['Tríade menor: fundamental ou 1ª', { itens: ['0', '1'], q: ['m'], ab: ['fechada'] }], ['Tríade diminuta: as três posições', { itens: ['0', '1', '2'], q: ['d'], ab: ['fechada'] }], ['7: fundamental, 1ª ou 3ª', { itens: ['0', '1', '3'], q: ['7'] }], ['7M: as quatro posições', { itens: ['0', '1', '2', '3'], q: ['7M'] }], ['m7: as quatro posições', { itens: ['0', '1', '2', '3'], q: ['m7'] }], ['m7(♭5): as quatro posições', { itens: ['0', '1', '2', '3'], q: ['hd'] }]],
     campos: [{ k: 'itens', r: 'Posições', t: 'varios', ops: faixa(4).map(i => ['' + i, NOMEINV[i]]), nota: 'A 3ª inversão usa sempre um acorde com 7ª.' }, { k: 'q', r: 'Acordes', t: 'varios', ops: [['M', 'Maior'], ['m', 'Menor'], ['d', 'Diminuta'], ['7', '7'], ['7M', '7M'], ['m7', 'm7'], ['hd', 'm7(♭5)'], ['mM', 'm(7M)'], ['7Ms5', '7M(♯5)']] }, C_AB, C_TOQUE],
     gera(c) {
-      const a = sorteia('inversoes', c.itens), so4 = c.q.filter(x => ACORDES[x][2].length > 3), q = um(a === '3' || (c.itens.includes('3') && so4.length) ? (so4.length ? so4 : ['7']) : c.q), aberta = saco('invab', c.ab) === 'aberta', lo = aberta ? 45 : 48, r = raizPara(ACORDES[q][2], lo, lo + 11), arp = um(c.toque) === 'arpejo', forma = rnd(6), ns = x => { const f = inverte(ACORDES[q][2].map(i => sobe(r, i)), +x), v = aberta ? abre(f, forma) : f, k = Math.floor((midi(v[0]) - lo) / 12); return v.map(p => oit(p, -k)); }, som = (x, m) => (m ?? arp) ? arpeja(ns(x)) : junto(ns(x)), ids = c.itens.filter(x => +x < ACORDES[q][2].length).sort(), grau = ['a fundamental', 'a terça', 'a quinta', 'a sétima'], med = ids.flatMap(ns), clave = 'dupla';
+      const a = sorteia('inversoes', c.itens), so4 = c.q.filter(x => ACORDES[x][2].length > 3), q = um(a === '3' || (c.itens.includes('3') && so4.length) ? (so4.length ? so4 : ['7']) : c.q), aberta = saco('invab', c.ab) === 'aberta', lo = aberta ? 45 : 48, r = raizPara(ACORDES[q][2], lo, lo + 11), arp = um(c.toque) === 'arpejo', forma = rnd(6), ns = x => { const f = inverte(ACORDES[q][2].map(i => sobe(r, i)), +x), v = aberta ? abre(f, forma) : f, k = Math.floor((midi(v[0]) - lo - Reg) / 12); return v.map(p => oit(p, -k)); }, som = (x, m) => (m ?? arp) ? arpeja(ns(x)) : junto(ns(x)), ids = c.itens.filter(x => +x < ACORDES[q][2].length).sort(), grau = ['a fundamental', 'a terça', 'a quinta', 'a sétima'], med = ids.flatMap(ns), clave = 'dupla';
       return { tipo: 'pad', certa: a, pergunta: 'Que nota está no baixo?', sub: `Acorde ${ACORDES[q][0].toLowerCase()}`, opcoes: ids.map(x => ({ id: x, r: NOMEINV[x], s: `${grau[x]} no baixo` })), colunas: 1, toca: () => som(a), extras: [['Arpejar', () => som(a, true)], ['Só o baixo', () => segue([ns(a)[0]], 1.4).map(e => ({ ...e, i: '0.0' }))]], vazia: cenaNotas({ medir: med, clave }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: [{ ps: ns(x) }], medir: med, clave, rot: NOMEINV[x] }) }), titulo: x => NOMEINV[x], detalhe: `${cifraNota(r)}${ACORDES[q][1]}${+a ? '/' + cifraNota(ns(a)[0]) : ''}: ${grau[a]}, ${nomeMin(ns(a)[0])}, está no baixo.`, fala: 'v_' + a };
     }
   },
@@ -4266,6 +4273,23 @@ const EXS = [
 ];
 const GUIA = {"aberturas": "Ouça a distância entre o baixo e a segunda nota. No fechado ela é uma terça, no drop 2 uma quinta e no drop 3 uma sétima. Em quartas o som fica aberto e neutro.", "superiores": "Toque só a de cima e só a base. Diga primeiro se a tríade é maior, menor, aumentada ou diminuta. Depois meça a distância dela até o baixo.", "ponta": "Cante a nota mais aguda e desça até a fundamental. As notas do acorde repousam, a 9ª e a 13ª temperam, e as alteradas querem andar meio tom.", "consagradas": "Escreva primeiro o baixo. Muitas progressões são fórmulas: reconhecer o bloco inteiro é mais rápido do que decifrar cada acorde.", "hinos": "Ouça a frase inteira antes de escrever. Quase tudo anda por graus vizinhos, e as notas repetidas são comuns.", "corais": "Comece pelas vozes de fora: o baixo diz a harmonia e o soprano diz a melodia. Só depois ouça as de dentro.", "intervalos": "Cante a primeira nota em silêncio e conte os degraus da escala até a segunda. Uma canção conhecida ajuda no começo.", "graus": "A cadência fixa o tom no ouvido. Antes de responder, sinta para onde a nota quer ir: o 7 puxa para o 1, o 4 desce para o 3.", "drone": "Não conte degraus: deixe o drone soar e perceba se a nota descansa, brilha, pesa ou pede para andar. Com fone fica bem mais fácil.", "notas": "Guarde a nota de referência e meça a distância até a outra, como nos intervalos.", "afinacao": "Compare o começo das duas notas. Se ficar difícil, toque juntas e procure a ondulação no som.", "canto": "Cantar o que se ouve é um ótimo jeito de fixar. Não precisa de voz bonita, só de nota firme.", "triades": "Ouça primeiro o caráter do acorde. Na dúvida, arpeje e cante a terça.", "tetrades": "Separe em duas perguntas: como é a base de três notas e como é a sétima.", "estendidos": "Primeiro decida se a base é maior, menor ou dominante. Depois procure a tensão: na ponta ela aparece logo, no meio ela se esconde. Em camadas, você ouve o baixo, depois a 3ª e a 7ª, depois o resto.", "inversoes": "Cante a nota mais grave e pergunte se ela soa como repouso. Só a fundamental soa.", "escalas": "A 3ª diz se é maior ou menor. Depois, a 2ª, a 4ª, a 6ª e a 7ª entregam o modo.", "acordescala": "Ouça primeiro a 3ª e a 7ª: elas dizem a família. Depois procure a nota que denuncia a escala, como a ♯11 do lídio, a 13 do dórico ou a ♭9 do frígio.", "funcoes": "São três sensações: a tônica descansa, a subdominante se afasta e a dominante pede a volta.", "cadencias": "Concentre-se nos dois últimos acordes e siga o baixo.", "progressoes": "Siga o baixo primeiro. Depois decida se cada acorde soa maior, menor ou com sétima.", "popular": "Procure blocos prontos, como IIm7 seguido de V7, em vez de um acorde por vez.", "modulacoes": "Segure a tônica do início na cabeça e compare com a do final.", "compasso": "Bata o pé junto com o bumbo e conte quantos pulsos cabem até ele voltar.", "ritmo": "Bata o pulso com a mão e encaixe as figuras em cada tempo. Escreva primeiro os tempos de que você tem certeza.", "bater": "Escute o ritmo inteiro antes de repetir. Um atraso constante, como o do fone sem fio, é descontado.", "eco": "Cante o trecho antes de procurar as notas.", "melodia": "Ouça inteira e procure o que volta: muitas vezes um compasso repete o desenho de outro, mais alto ou mais baixo. Escreva primeiro o começo e o fim de cada compasso. Para corrigir, toque numa nota e siga dali.", "duasvozes": "Ouça uma voz de cada vez. O baixo costuma andar pelas fundamentais dos acordes.", "quatrovozes": "Escreva as vozes de fora, o baixo e o soprano, antes das de dentro.", "doze": "Sem tom para se apoiar, meça cada intervalo a partir da nota anterior."};
 const EX = Object.fromEntries(EXS.map(e => [e.id, e]));
+// ----- registro: a mesma pergunta mais grave ou mais aguda -----
+const COMREG = ['intervalos', 'graus', 'drone', 'canto', 'afinacao', 'triades', 'tetrades', 'estendidos', 'aberturas', 'superiores', 'ponta', 'inversoes', 'escalas', 'acordescala'];
+const REGOPS = [['grave', 'Grave'], ['medio', 'Médio'], ['agudo', 'Agudo'], ['varia', 'Variado']], NOTAREG = 'Até uma oitava abaixo ou acima do médio, conforme o que cabe no nível.';
+for (const id of COMREG) {
+  const e = EX[id], gera = e.gera, faixas = {};
+  // quanto dá para descer e subir neste nível sem sair do que soa bem (dó 2 a sol 6)
+  const cabe = c => faixas[JSON.stringify(c)] ||= (() => {
+    const rec = Rec[id]?.slice(), ult = e.ult; let a = 99, z = 0; for (let k = 0; k < 40; k++) { const q = gera.call(e, c); for (const n of [...q.toca(), ...(q.resposta?.() || [])]) if (n.m != null) { a = Math.min(a, n.m); z = Math.max(z, n.m); } }
+    if (rec) Rec[id] = rec; else delete Rec[id]; e.ult = ult; return [Math.max(-12, Math.min(0, 36 - a)), Math.min(12, Math.max(0, 91 - z))];
+  })();
+  e.gera = function (c) {
+    const g = Geral.registro; if (!g || g === 'medio') { Reg = 0; return gera.call(this, c); }
+    const v = Reg, alvo = Alvo; Reg = 0; Alvo = null; const [desce, sobe] = id === 'drone' ? [-12, 12] : cabe(c); Alvo = alvo; const R = g === 'grave' ? desce : g === 'agudo' ? sobe : um([desce, 0, sobe]);
+    const com = f => function (...a) { const v = Reg; Reg = R; try { return f.apply(this, a); } finally { Reg = v; } };
+    try { Reg = R; const q = gera.call(this, c); for (const k in q) if (typeof q[k] === 'function') q[k] = com(q[k]); if (Array.isArray(q.extras)) q.extras = q.extras.map(([n, f, ...z]) => [n, typeof f === 'function' ? com(f) : f, ...z]); return q; } finally { Reg = v; }
+  };
+}
 // ----- organização do Personalizar -----
 // nome da seção que reúne os grupos de um exercício
 const SECAO = { acordescala: 'Escalas', tetrades: 'Acordes', estendidos: 'Acordes', superiores: 'Tríade de cima', cadencias: 'Cadências', consagradas: 'Progressões' };
@@ -4742,7 +4766,7 @@ function trilha(ex, at) {
 function folhaNiveis(ex, aoEscolher, entrada) {
   Som.para(); const at = nivelDe(ex), tam = at >= 0 && TAM[ex.id], inf = infoNivel(ex, at), et = blocosDe(ex).filter(b => b[1]).length; let f, mudou = false;
   const med = i => TAM[ex.id] ? medida(ex, estica(ex, cfgNivel(ex, i))) : '', comeca = i => { if (i != null) { Est.atual[ex.id] = i; salva(); } mudou = false; f(); aoEscolher(); };
-  const opc = () => opcoesTreino({ tam, troca: ehDitado(ex), drone: ex.id === 'drone', saltos: emFrase(ex), aoMudar: () => { mudou = true; $('.gopc .scab span').textContent = curto(); $$('.folha .med[data-i]').forEach(x => { x.textContent = med(+x.dataset.i); }); } });
+  const opc = () => opcoesTreino({ tam, troca: ehDitado(ex), drone: ex.id === 'drone', saltos: emFrase(ex), reg: COMREG.includes(ex.id), aoMudar: () => { mudou = true; $('.gopc .scab span').textContent = curto(); $$('.folha .med[data-i]').forEach(x => { x.textContent = med(+x.dataset.i); }); } });
   const curto = () => [tam ? TAMOPS.find(o => o[0] === Geral.tam)[1] : '', quantasPergs()].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase());
   const go = gaveta('Opções do treino', () => curto(), opc, false); go.classList.add('gopc');
   f = folha(ex.nome, [h('p.guia', {}, GUIA[ex.id]), h('div.secs', {}, ...gavetasDeNiveis(ex, at, { med, aoTocar: comeca, pula: b => { mudou = false; f(); abreEtapa(ex.id, b[0]); } }), h('h3.grp', {}, h('span', {}, 'Do seu jeito')), go,
@@ -4758,11 +4782,12 @@ const OITOPS = [['nivel', 'Do nível'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], 
 const TAMOPS = [['curto', 'Curto'], ['medio', 'Médio'], ['longo', 'Longo']], PERGOPS = [['auto', 'Automático'], [3, '3'], [5, '5'], [10, '10'], [20, '20'], [0, 'Sem fim']];
 // tamanho, número de perguntas e troca de som: ficam junto dos exercícios, não nos Ajustes
 const SALTOPS = [['livre', 'Livre'], ['curto', 'Até uma 5ª'], ['melodia', 'Melódica']], NOTASALTO = 'Vale para os graus e o drone. Livre: a nota cai em qualquer oitava do nível. Melódica: quase só graus vizinhos e 3ªs.';
-function opcoesTreino({ tam, troca, drone, saltos, aoMudar }) {
+function opcoesTreino({ tam, troca, drone, saltos, reg, aoMudar }) {
   const no = h('div.form.opc'), muda = (k, v) => { if (Geral[k] === v) return; Geral[k] = v; salva(); pinta(); aoMudar?.(); };
   const pinta = () => no.replaceChildren(...[tam ? h('fieldset', {}, h('legend', {}, 'Tamanho'), chips(TAMOPS, v => Geral.tam === v, v => muda('tam', v))) : null,
     h('fieldset', {}, h('legend', {}, 'Perguntas por treino'), tam ? h('p.dica', {}, 'No automático são 10, ou menos quando o exercício é longo.') : null, chips(PERGOPS, v => Geral.pergs === v, v => muda('pergs', v))),
     troca ? h('label.liga', {}, h('input', { type: 'checkbox', checked: Geral.troca, onchange: e => muda('troca', e.target.checked) }), h('span', {}, 'Trocar de instrumento a cada ditado')) : null,
+    reg ? h('fieldset', {}, h('legend', {}, 'Registro'), h('p.dica', {}, NOTAREG), chips(REGOPS, v => Geral.registro === v, v => muda('registro', v))) : null,
     drone ? h('fieldset', {}, h('legend', {}, 'Oitavas no drone'), chips(OITOPS, v => Geral.oitavas === v, v => muda('oitavas', v))) : null,
     saltos ? h('fieldset', {}, h('legend', {}, 'Distância entre as notas'), h('p.dica', {}, NOTASALTO), chips(SALTOPS, v => Geral.saltos === v, v => muda('saltos', v))) : null,
     drone ? h('fieldset', {}, h('legend', {}, 'Volume do drone'), chips([['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']], v => Geral.drone === v, v => { Geral.drone = v; salva(); Som.volumeDrone(); pinta(); })) : null,
@@ -4773,7 +4798,7 @@ function opcoesTreino({ tam, troca, drone, saltos, aoMudar }) {
 const quantasPergs = () => Geral.pergs === 'auto' ? 'até 10 perguntas' : Geral.pergs ? `${Geral.pergs} perguntas` : 'sem fim', resumoOpcoes = tam => [tam ? `Tamanho ${Geral.tam === 'medio' ? 'médio' : Geral.tam}` : '', quantasPergs()].filter(Boolean).join(', ');
 function linhaOpcoes(f) {
   const exs = EXS.filter(e => e.fam === f), tam = exs.some(e => TAM[e.id]), txt = h('span', { 'data-tam': tam }, maiuscula(resumoOpcoes(tam)));
-  return h('li.ops', {}, h('button', { onclick: () => folha(FAM[f], opcoesTreino({ tam, troca: exs.some(ehDitado), drone: f === 1, saltos: f === 1, aoMudar: () => $$('.ops span').forEach(x => { x.textContent = maiuscula(resumoOpcoes(x.hasAttribute('data-tam'))); }) }), { rodape: fecha => h('button.bt.cheia', { onclick: () => fecha() }, 'Pronto') }) }, txt, h('b', {}, 'Mudar')));
+  return h('li.ops', {}, h('button', { onclick: () => folha(FAM[f], opcoesTreino({ tam, troca: exs.some(ehDitado), drone: f === 1, saltos: f === 1, reg: f < 3, aoMudar: () => $$('.ops span').forEach(x => { x.textContent = maiuscula(resumoOpcoes(x.hasAttribute('data-tam'))); }) }), { rodape: fecha => h('button.bt.cheia', { onclick: () => fecha() }, 'Pronto') }) }, txt, h('b', {}, 'Mudar')));
 }
 const chips = (ops, on, f, figs) => h('div.chips' + (figs ? '.figs' : ''), { role: 'group' }, ops.map(([v, r]) => h('button.chip', { 'aria-pressed': '' + !!on(v), 'aria-label': figs ? NOMEFIG[v] : null, html: figs ? miniFig(v) : r, onclick: () => f(v) })));
 // uma seção por assunto: fechada, ela mostra o que está marcado; aberta, mostra as opções
@@ -4889,8 +4914,9 @@ function folhaFone(ex, aoMudar) {
   const c = JSON.parse(JSON.stringify(cfgFone(ex))); let f, meu = !!Fone.cfg.ex?.[ex.id]; const campos = camposForm(ex, c, ['n', 'muda'], () => { meu = true; }, true);
   const drone = ex.id === 'drone' ? h('div.form') : null, pd = () => drone.replaceChildren(h('fieldset', {}, h('legend', {}, 'Oitavas no drone'), chips(OITOPS, v => Geral.oitavas === v, v => { Geral.oitavas = v; salva(); pd(); })), h('fieldset', {}, h('legend', {}, 'Volume do drone'), chips([['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']], v => Geral.drone === v, v => { Geral.drone = v; salva(); pd(); }))); if (drone) pd();
   const notas = emFrase(ex) ? h('div.form.fdr') : null, pn = () => notas.replaceChildren(h('fieldset', {}, h('legend', {}, 'Notas por pergunta'), chips([[1, 'Uma'], [2, 'Duas'], [3, 'Três']], v => (c.n || 1) === v, v => { c.n = v; meu = true; pn(); })), h('fieldset', {}, h('legend', {}, 'Distância entre as notas'), h('p.dica', {}, NOTASALTO), chips(SALTOPS, v => Geral.saltos === v, v => { Geral.saltos = v; salva(); pn(); }))); if (notas) pn();
+  const reg = COMREG.includes(ex.id) ? h('div.form.fdr') : null, pr = () => reg.replaceChildren(h('fieldset', {}, h('legend', {}, 'Registro'), h('p.dica', {}, NOTAREG), chips(REGOPS, v => Geral.registro === v, v => { Geral.registro = v; salva(); pr(); }))); if (reg) pr();
   const guarda = v => { Fone.cfg.ex = { ...Fone.cfg.ex }; if (v) Fone.cfg.ex[ex.id] = v; else delete Fone.cfg.ex[ex.id]; Mem.poe('fone', Fone.cfg); aoMudar(); };
-  f = folha(ex.nome, [h('p.guia', {}, `Escolha o que pode aparecer no áudio. Vale só para o modo fone.${ex.notaFone ? ' ' + ex.notaFone : ''}`), campos, notas, drone ? h('div.fdr', {}, drone) : null, Fone.cfg.ex?.[ex.id] ? h('button.bt.fraca.todos', { onclick: () => { meu = false; guarda(null); f(); } }, 'Voltar a seguir o meu nível') : null], { rodape: fecha => h('button.bt.cheia', { onclick: () => { if (!campos.pronto()) return; if (meu) guarda(c); else aoMudar(); fecha(); } }, 'Pronto') });
+  f = folha(ex.nome, [h('p.guia', {}, `Escolha o que pode aparecer no áudio. Vale só para o modo fone.${ex.notaFone ? ' ' + ex.notaFone : ''}`), campos, reg, notas, drone ? h('div.fdr', {}, drone) : null, Fone.cfg.ex?.[ex.id] ? h('button.bt.fraca.todos', { onclick: () => { meu = false; guarda(null); f(); } }, 'Voltar a seguir o meu nível') : null], { rodape: fecha => h('button.bt.cheia', { onclick: () => { if (!campos.pronto()) return; if (meu) guarda(c); else aoMudar(); fecha(); } }, 'Pronto') });
 }
 const FONTES = ['drone', 'intervalos', 'graus', 'triades', 'tetrades', 'estendidos', 'superiores', 'ponta', 'inversoes', 'escalas', 'acordescala', 'funcoes', 'cadencias', 'modulacoes'];
 function telaFone() {
@@ -4996,7 +5022,7 @@ function telaAjustes() {
 }
 function folhaSemSom() { folha('Estou sem som', h('ol.passos', {}, h('li', {}, 'Aumente o volume com o app aberto e o som tocando.'), h('li', {}, 'Veja se o som não está indo para um fone Bluetooth que ficou conectado.'), h('li', {}, 'Feche o app por completo e abra de novo.'), h('li', {}, 'No iPhone com iOS 26.0 ou 26.1, apps da tela de início podem ficar mudos depois de reabertos, por um defeito do sistema. Atualize o iPhone ou abra o endereço do app direto no Safari: ele também funciona sem internet lá.'))); }
 
-const VERSAO = '29/12/2026, 17:39'; // dia e hora de Brasília
+const VERSAO = '29/12/2026, 18:01'; // dia e hora de Brasília
 // ===== Instalação e funcionamento sem internet =====
 const Inst = { site: !!document.querySelector('link[rel=manifest]') && location.protocol.startsWith('http'), arquivo: /^(file|content):/.test(location.protocol), pwa: matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android: /Android/.test(navigator.userAgent), estado: 0, evento: null, nova: false, tocou: false };
 addEventListener('pointerdown', () => { Inst.tocou = true; }, { capture: true, once: true }); addEventListener('keydown', () => { Inst.tocou = true; }, { capture: true, once: true });
