@@ -2504,7 +2504,7 @@ const raizComum = (todas, minhas, lo, hi) => raizPara(RAIZES.map(q => grafiaRaiz
 const INT = {
   m2: { n: '2ª menor', i: [1, 1], sobe: 'O Barquinho', desce: 'o Hino à Bandeira' },
   M2: { n: '2ª maior', i: [1, 2], sobe: 'Aquarela do Brasil', desce: 'Atirei o pau no gato' },
-  m3: { n: '3ª menor', i: [2, 3], sobe: 'Wave, de Tom Jobim', desce: 'em Eu Vim da Bahia, de Gilberto Gil' },
+  m3: { n: '3ª menor', i: [2, 3], sobe: 'Wave, de Tom Jobim', desce: 'Amo Você, a música do Barney' },
   M3: { n: '3ª maior', i: [2, 4], sobe: 'Eu sei que vou te amar', desce: 'Águas de Março' },
   P4: { n: '4ª justa', i: [3, 5], sobe: 'o Hino Nacional Brasileiro', desce: 'Chovendo na Roseira, de Tom Jobim' },
   TT: { n: 'Trítono', i: [3, 6], sobe: 'no meio de Manhã de Carnaval, de Luiz Bonfá', desce: 'Piano na Mangueira, de Tom Jobim e Chico Buarque' },
@@ -4965,7 +4965,7 @@ function telaAjustes() {
 }
 function folhaSemSom() { folha('Estou sem som', h('ol.passos', {}, h('li', {}, 'Aumente o volume com o app aberto e o som tocando.'), h('li', {}, 'Veja se o som não está indo para um fone Bluetooth que ficou conectado.'), h('li', {}, 'Feche o app por completo e abra de novo.'), h('li', {}, 'No iPhone com iOS 26.0 ou 26.1, apps da tela de início podem ficar mudos depois de reabertos, por um defeito do sistema. Atualize o iPhone ou abra o endereço do app direto no Safari: ele também funciona sem internet lá.'))); }
 
-const VERSAO = '29/12/2026, 14:01'; // dia e hora de Brasília
+const VERSAO = '29/12/2026, 14:04'; // dia e hora de Brasília
 // ===== Instalação e funcionamento sem internet =====
 const Inst = { site: !!document.querySelector('link[rel=manifest]') && location.protocol.startsWith('http'), arquivo: /^(file|content):/.test(location.protocol), pwa: matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android: /Android/.test(navigator.userAgent), estado: 0, evento: null, nova: false, tocou: false };
 addEventListener('pointerdown', () => { Inst.tocou = true; }, { capture: true, once: true }); addEventListener('keydown', () => { Inst.tocou = true; }, { capture: true, once: true });
