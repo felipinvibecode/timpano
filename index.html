@@ -3097,7 +3097,9 @@ const pontos = res => res.reduce((a, x) => a + (x.ok ? 1 : x.meio ? .5 : 0), 0),
 const glifoRes = x => x.ok ? 'se' : x.meio ? 'sb' : 'mi';
 // sorteio: o que você erra aparece mais, e a mesma resposta não se repete demais
 const Rec = {}, Foco = { itens: null };
+let Alvo = null; // resposta que a prova da etapa quer ouvir nesta pergunta
 function sorteia(ex, ids) {
+  if (Alvo?.ex === ex && !Alvo.foi && ids.includes(Alvo.v)) { Alvo.foi = true; const l = Rec[ex] ||= []; l.unshift(Alvo.v); l.length = Math.min(l.length, 8); return Alvo.v; }
   // a novidade do nível fica com cerca de um terço das perguntas; em repertórios muito grandes, a mistura continua por igual
   const nov = Foco.itens && ids.length < 15 ? ids.filter(i => Foco.itens.includes(String(i))) : [], parte = nov.length / ids.length, puxa = parte && parte < .34 ? .72 * (1 - parte) / parte : 1;
   // repetir a resposta é normal: só sequências longas ficam raras. Se ela alternasse demais, daria para acertar sem ouvir
@@ -4586,7 +4588,19 @@ function abreEx(id, op = {}) {
   const ex = EX[id], n = nivelDe(ex), cfg = op.cfg || cfgDe(ex);
   new Treino({ ex: id, nivel: op.cfg ? null : n, cfg, fam: ex.fam, titulo: op.titulo || ex.nome, rotulo: op.rotulo || infoNivel(ex, n).rot, total: totalDe(ex, cfg), pergunta: i => { ex.antes?.(i, cfg); return { ex: id, ...geraNova(ex, cfg) }; }, recomeca: () => abreEx(id, op) }); Est.ult = id; salva();
 }
-// prova de uma etapa: todos os níveis dela misturados, com mais perguntas dos últimos. Com 80%, a etapa inteira fica vencida
+// prova de uma etapa. Com 80%, a etapa inteira fica vencida.
+// Nos exercícios de base ela é um compilado: todas as opções da etapa valem em todas as perguntas, e cada uma cai pelo menos uma vez.
+// Nos mais complexos, mistura os níveis, com mais perguntas dos últimos
+const COMPILA = ['intervalos', 'graus', 'drone', 'notas', 'triades', 'tetrades', 'inversoes', 'escalas'];
+function compila(cfgs, i, total) {
+  const c = { ...cfgs.at(-1) }; delete c.foco;
+  for (const k of Object.keys(c)) {
+    const vs = cfgs.map(x => x[k]);
+    if (Array.isArray(c[k])) c[k] = [...new Set(vs.flat())];
+    else if (['n', 'ref', 'duas'].includes(k)) { const u = [...new Set(vs)]; c[k] = u[Math.min(u.length - 1, Math.floor(i * u.length / total))]; }
+  }
+  return c;
+}
 // junta as opções de todos os níveis da etapa, na ordem em que o exercício as mostra. Grades muito grandes ficam como estão
 function painelDe(ex, cfgs) {
   let l = [], maior = null; for (const c of cfgs) for (let k = 0; k < 14; k++) { ex.antes?.(k, c); const q = ex.gera(c); if (!Array.isArray(q.opcoes) || q.teclas != null) return null; if (!maior || q.opcoes.length > maior.opcoes.length) maior = q; let ant = -1; q.opcoes.forEach(o => { const j = l.findIndex(x => x.id === o.id); if (j < 0) l.splice(++ant, 0, o); else { ant = Math.max(ant, j); if (o.s && !l[j].s) l[j] = o; } }); }
@@ -4595,6 +4609,16 @@ function painelDe(ex, cfgs) {
 const noPainel = (q, p) => { if (!p || !Array.isArray(q.opcoes) || q.opcoes.some(o => !p.l.some(x => x.id === o.id))) return q; return { ...q, colunas: p.colunas, porFuncao: p.porFuncao, painel: p.l.map(u => { const o = q.opcoes.find(z => z.id === u.id); return o ? { ...o, s: o.s || u.s } : { ...u, vazia: 1 }; }) }; };
 function abreEtapa(id, bloco) {
   const ex = EX[id], l = blocosDe(ex).find(b => b[0] === bloco)[2], cfg = i => ({ ...estica(ex, cfgNivel(ex, i)), foco: novidade(ex, i) }), total = limita(totalDe(ex, cfg(l.at(-1))), 5, 10), fim = l.slice(Math.floor(l.length / 2));
+  if (COMPILA.includes(id)) {
+    const cs = l.map(cfg), tudo = compila(cs, 0, 1), ids = new Set(); for (let k = 0; k < 24; k++) { ex.antes?.(k, tudo); ex.gera(tudo).opcoes.forEach(o => ids.add(o.id)); }
+    const n = limita(Math.max(total, ids.size + 2), 5, 14), de = i => compila(cs, i, n), painel = painelDe(ex, [tudo]); let saca = [];
+    new Treino({ ex: id, nivel: null, etapa: bloco, cfg: de(n - 1), fam: ex.fam, titulo: ex.nome, rotulo: 'Etapa inteira', total: n, pergunta: i => {
+      if (!i) saca = embaralha([...embaralha([...ids]).slice(0, n), ...faixa(Math.max(0, n - ids.size)).map(() => null)]);
+      const c = de(i); ex.antes?.(i, c); const v = saca.shift() ?? null; Alvo = v == null ? null : { ex: id, v }; let q = geraNova(ex, c); for (let k = 0; k < 12 && Alvo && !Alvo.foi; k++) q = geraNova(ex, c);
+      // o alvo pode não existir no tom sorteado (♭3 em tom maior): sorteia outro tom e, se ainda faltar, volta para a fila
+      if (Alvo && !Alvo.foi) { const k = saca.indexOf(null); if (k >= 0) saca[k] = v; else saca.push(v); } Alvo = null; return { ex: id, ...noPainel(q, painel) };
+    }, recomeca: () => abreEtapa(id, bloco) }); Est.ult = id; salva(); return;
+  }
   const base = l.length <= total ? l : faixa(total).map(k => l[Math.round(k * (l.length - 1) / (total - 1))]), ordem = embaralha([...base, ...faixa(total - base.length).map(k => fim[fim.length - 1 - k % fim.length])]);
   const painel = painelDe(ex, l.map(cfg));
   new Treino({ ex: id, nivel: null, etapa: bloco, cfg: cfg(l.at(-1)), fam: ex.fam, titulo: ex.nome, rotulo: 'Etapa inteira', total, pergunta: i => { const c = cfg(ordem[i % total]); ex.antes?.(i, c); return { ex: id, ...noPainel(geraNova(ex, c), painel) }; }, recomeca: () => abreEtapa(id, bloco) }); Est.ult = id; salva();
@@ -4697,7 +4721,7 @@ function gavetasDeNiveis(ex, at, { med = () => '', aoTocar, pula }) {
   const ns = Est.niveis[ex.id] || {}, blocos = blocosDe(ex), varias = blocos.filter(b => b[1]).length > 1, grupo = [];
   const linha = (i, b, k, varia) => h('button.nlin' + (vencido(ex, i) ? '.v' : ''), { 'aria-current': i === at ? 'true' : null, onclick: () => aoTocar(i) }, h('i.cn', { 'aria-hidden': 'true' }), h('span', {}, b[1] ? h('span.oculto', {}, `Nível ${k + 1}, `) : null, nomeNaEtapa(ex, i, b), varia && med(i) ? h('span.med', { 'data-i': i }, med(i)) : null), ns[i] != null ? h('small' + (vencido(ex, i) ? '.ok' : ''), {}, Est.falta?.[ex.id]?.[i] ? `${ns[i]}%, falta 1` : `${ns[i]}%`) : null);
   const tms = b => new Set(b[2].map(i => cfgNivel(ex, i)[TAM[ex.id]?.[0]])).size > 1; // a medida só aparece quando muda de um nível para o outro
-  const lista = b => h('div.niveis' + (b[1] ? '.passo' : ''), {}, b[2].map((i, k) => linha(i, b, k, tms(b))), pula && b[1] && varias && b[2].length > 2 && !b[2].every(i => vencido(ex, i)) ? h('button.nlin.pula', { onclick: () => pula(b) }, h('i.cn', { 'aria-hidden': 'true' }), h('span', {}, h('b', {}, 'Pular esta etapa'), h('span.med', {}, `Acerte 80% de uma mistura dos ${b[2].length} níveis`)), h('i.seta', { 'aria-hidden': 'true' })) : null);
+  const lista = b => h('div.niveis' + (b[1] ? '.passo' : ''), {}, b[2].map((i, k) => linha(i, b, k, tms(b))), pula && b[1] && varias && b[2].length > 2 && !b[2].every(i => vencido(ex, i)) ? h('button.nlin.pula', { onclick: () => pula(b) }, h('i.cn', { 'aria-hidden': 'true' }), h('span', {}, h('b', {}, 'Pular esta etapa'), h('span.med', {}, COMPILA.includes(ex.id) ? 'Acerte 80% de uma prova com tudo desta etapa' : `Acerte 80% de uma mistura dos ${b[2].length} níveis`)), h('i.seta', { 'aria-hidden': 'true' })) : null);
   const fala = ([, , l]) => { const n = l.filter(i => vencido(ex, i)).length, k = l.indexOf(at); return `${n} de ${l.length} ${l.length === 1 ? 'nível vencido' : 'níveis vencidos'}${k >= 0 ? `, você está no ${k + 1}` : ''}`; };
   return blocos.flatMap((b, z) => [!b[1] && (!z || blocos[z - 1][1]) ? h('h3.grp', {}, h('span', {}, 'Treinos livres')) : null,
     gaveta(varias && b[1] ? `${z + 1}. ${b[0]}` : b[0], () => notinhas(ex, b[2], at), () => lista(b), blocos.length === 1 || b[2].includes(at < 0 ? parou(ex) : at), { grupo, fala: () => fala(b) })]).filter(Boolean);
@@ -4965,7 +4989,7 @@ function telaAjustes() {
 }
 function folhaSemSom() { folha('Estou sem som', h('ol.passos', {}, h('li', {}, 'Aumente o volume com o app aberto e o som tocando.'), h('li', {}, 'Veja se o som não está indo para um fone Bluetooth que ficou conectado.'), h('li', {}, 'Feche o app por completo e abra de novo.'), h('li', {}, 'No iPhone com iOS 26.0 ou 26.1, apps da tela de início podem ficar mudos depois de reabertos, por um defeito do sistema. Atualize o iPhone ou abra o endereço do app direto no Safari: ele também funciona sem internet lá.'))); }
 
-const VERSAO = '29/12/2026, 14:07'; // dia e hora de Brasília
+const VERSAO = '29/12/2026, 17:34'; // dia e hora de Brasília
 // ===== Instalação e funcionamento sem internet =====
 const Inst = { site: !!document.querySelector('link[rel=manifest]') && location.protocol.startsWith('http'), arquivo: /^(file|content):/.test(location.protocol), pwa: matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android: /Android/.test(navigator.userAgent), estado: 0, evento: null, nova: false, tocou: false };
 addEventListener('pointerdown', () => { Inst.tocou = true; }, { capture: true, once: true }); addEventListener('keydown', () => { Inst.tocou = true; }, { capture: true, once: true });
