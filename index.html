@@ -64,7 +64,7 @@ canvas{display:block;width:100%;height:100%}
 .nivel{min-height:46px;padding:0 10px;font-weight:700;font-size:16px;flex:none;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nivel:not(:disabled){text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}.nivel:disabled{cursor:default}
 .palco{flex:1 0 auto;color:var(--tp);display:flex;flex-direction:column;background:var(--papel)}
 .perg{padding:8px 20px 0;min-height:88px;max-width:760px;width:100%;margin:0 auto}.perg h1{font-size:clamp(25px,7.2vw,34px)}.perg p{margin-top:5px;line-height:1.35;text-wrap:pretty}
-.palco .pauta{flex:1 1 190px;min-height:132px;position:relative;cursor:pointer}.palco .pauta canvas{position:absolute;inset:0}
+.palco .pauta{flex:1 1 190px;min-height:132px;position:relative;cursor:pointer}.palco .pauta canvas{position:absolute;inset:0;touch-action:pan-y}
 .tocador{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:2px 14px 16px;max-width:560px;margin:0 auto;width:100%}.tocador>:first-child:not(.play){justify-self:end}.tocador>:last-child:not(.play){justify-self:start}
 .play{width:76px;height:76px;border-radius:50%;background:var(--tp);color:var(--papel);display:grid;place-items:center;position:relative;flex:none;transition:transform .12s}.play:active{transform:scale(.93)}.play .ic{width:34px;height:34px}.anel{position:absolute;inset:-6px;width:88px;height:88px;transform:rotate(-90deg);fill:none;stroke:var(--tp);stroke-width:3;opacity:0}.play.on .anel{opacity:1}.anel circle{stroke-dasharray:233;stroke-dashoffset:233}.play.on .anel circle{animation:anel linear forwards}@keyframes anel{to{stroke-dashoffset:0}}
 .lado{min-height:46px;padding:0 15px;font-weight:700;font-size:16px;border-radius:23px;white-space:nowrap;border:1.5px solid currentColor}.lado:active{background:color-mix(in srgb,var(--tp) 14%,transparent)}
@@ -72,7 +72,7 @@ canvas{display:block;width:100%;height:100%}
 .mesa{background:var(--fundo);color:var(--tinta);flex:none}
 .grade{--g:1.5px;display:grid;grid-template-columns:repeat(var(--c),1fr);gap:var(--g);background:var(--fio);border-top:var(--g) solid var(--fio);border-bottom:var(--g) solid var(--fio);grid-auto-rows:minmax(clamp(50px,7.4dvh,66px),auto)}.grade.alta{grid-auto-rows:minmax(clamp(60px,10.5dvh,92px),auto)}.grade.densa{grid-auto-rows:minmax(clamp(46px,5.9dvh,56px),auto)}
 .cel{background:var(--fundo);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:650;font-size:18px;line-height:1.15;padding:6px 6px;text-align:center;transition:background .12s}.cel small{font-weight:500;font-size:14px;color:var(--suave);margin-top:2px}.densa .cel{font-size:16.5px}.densa .cel small{font-size:13px}
-@media(hover:hover){.cel:hover{background:var(--leve)}}.cel:active{background:var(--papel);color:var(--tp)}.cel.certo{background:var(--ok);color:#fff}.cel.errado{background:var(--mal);color:#fff}.cel.certo small,.cel.errado small{color:#fff}.cel.meio{background:#ffd34d;color:#1b1740}.cel.meio small{color:#1b1740}.cel.fora{color:var(--suave)}.ma{font-style:normal}
+@media(hover:hover){.cel:hover{background:var(--leve)}}.cel:active{background:var(--papel);color:var(--tp)}.cel.certo{background:var(--ok);color:#fff}.cel.errado{background:var(--mal);color:#fff}.cel.certo small,.cel.errado small{color:#fff}.cel.meio{background:#ffd34d;color:#1b1740}.cel.meio small{color:#1b1740}.cel.fora{color:var(--suave)}.cel.vazia{cursor:default}.cel.vazia>*{opacity:.28}.cel.vazia:hover,.cel.vazia:active{background:var(--fundo);color:inherit}.ma{font-style:normal}
 .cel:focus-visible,.obr:focus-visible,.opr:focus-visible{outline-offset:-5px;z-index:2}
 .colunas{display:grid;grid-template-columns:repeat(var(--c),1fr);gap:1.5px;background:var(--fio);border-top:1.5px solid var(--fio);border-bottom:1.5px solid var(--fio)}.coluna{background:var(--fundo);display:flex;flex-direction:column}.coluna .cabf{font-size:14px;color:var(--suave);text-align:center;padding:6px 2px 5px}.coluna .grade{border-bottom:0;flex:1;grid-auto-rows:minmax(50px,1fr)}.coluna .cel{font-size:17px;padding:4px 2px}
 .cel .grau{font-family:Besley,"Timpano Acidentes",serif;font-size:20px}.coluna .cel .grau{font-size:1em}
@@ -130,7 +130,7 @@ canvas{display:block;width:100%;height:100%}
 
 #abre{position:fixed;inset:0;background:#1b1740;color:#fff;display:grid;place-items:center;font:700 44px Besley,Georgia,serif}
 .semjs{position:fixed;inset:0;overflow:auto;background:#1b1740;color:#fff;padding:32px 24px;font:17px/1.5 system-ui,sans-serif}.semjs h1{font-size:40px;margin:0 0 12px}.semjs h2{font:700 20px system-ui,sans-serif;margin:24px 0 6px}
-</style>
+@media(max-width:430px){.colunas .cabf{font-size:clamp(11px,3.1vw,13.5px);letter-spacing:-.02em;padding-inline:0}}</style>
 </head>
 <body>
 <div id="abre" aria-hidden="true">Tímpano</div>
@@ -2488,10 +2488,10 @@ function grafia(m, tom, menor) {
 // cada tecla preta tem dois nomes: fica o que pede menos acidentes no conjunto (D♭7M e não C♯7M, G♯m7 e não A♭m7)
 const grafiaRaiz = (q, ints) => { const peso = p => ints.reduce((k, i) => { const a = Math.abs(sobe(p, i).a); return k + (a > 1 ? 50 : a); }, 0), o = q.a > 0 ? { s: q.s + 1, a: q.a - 2 } : q.a < 0 ? { s: q.s - 1, a: q.a + 2 } : null; return o && peso(o) < peso(q) ? o : q; };
 // fundamental sorteada que não gera dobrados sustenidos nem dobrados bemóis
-function raizPara(ints, lo, hi) {
+function raizPara(ints, lo, hi, tira = () => um(RAIZES)) {
   let r = N(0);
   for (let i = 0; i < 120; i++) {
-    const q = emRegiao(grafiaRaiz(um(RAIZES), ints), lo), n = Math.floor((hi - midi(q)) / 12); if (n < 0) continue; // tom por igual e, se couber em mais de uma oitava, oitava por igual
+    const q = emRegiao(grafiaRaiz(tira(), ints), lo), n = Math.floor((hi - midi(q)) / 12); if (n < 0) continue; // tom por igual e, se couber em mais de uma oitava, oitava por igual
     r = oit(q, rnd(n + 1)); if (ints.every(x => Math.abs(sobe(r, x).a) <= 1)) return r;
   }
   return emRegiao(N(0), lo);
@@ -2502,15 +2502,15 @@ const raizComum = (todas, minhas, lo, hi) => raizPara(RAIZES.map(q => grafiaRaiz
 
 // ===== Intervalos =====
 const INT = {
-  m2: { n: '2ª menor', i: [1, 1], sobe: 'o tema de Tubarão', desce: 'Für Elise' },
-  M2: { n: '2ª maior', i: [1, 2], sobe: 'Frère Jacques', desce: 'Mary Had a Little Lamb' },
-  m3: { n: '3ª menor', i: [2, 3], sobe: 'Greensleeves', desce: 'Hey Jude' },
-  M3: { n: '3ª maior', i: [2, 4], sobe: 'Oh, When the Saints', desce: 'a Quinta de Beethoven' },
+  m2: { n: '2ª menor', i: [1, 1], sobe: 'O Barquinho', desce: 'o Hino à Bandeira' },
+  M2: { n: '2ª maior', i: [1, 2], sobe: 'Aquarela do Brasil', desce: 'Atirei o pau no gato' },
+  m3: { n: '3ª menor', i: [2, 3], sobe: 'Wave, de Tom Jobim', desce: 'Hey Jude' },
+  M3: { n: '3ª maior', i: [2, 4], sobe: 'Eu sei que vou te amar', desce: 'Águas de Março' },
   P4: { n: '4ª justa', i: [3, 5], sobe: 'o Hino Nacional Brasileiro', desce: 'Eine kleine Nachtmusik' },
   TT: { n: 'Trítono', i: [3, 6], sobe: 'Maria, de West Side Story' },
-  P5: { n: '5ª justa', i: [4, 7], sobe: 'Brilha, brilha, estrelinha', desce: 'o tema dos Flintstones' },
+  P5: { n: '5ª justa', i: [4, 7], sobe: 'Brilha, brilha, estrelinha', desce: 'Só Louco, de Dorival Caymmi' },
   m6: { n: '6ª menor', i: [5, 8], sobe: 'Manhã de Carnaval', desce: 'o tema de Love Story' },
-  M6: { n: '6ª maior', i: [5, 9], sobe: 'My Bonnie', desce: 'Nobody Knows the Trouble I’ve Seen' },
+  M6: { n: '6ª maior', i: [5, 9], sobe: 'Marina, de Dorival Caymmi', desce: 'Bom Conselho, de Chico Buarque' },
   m7: { n: '7ª menor', i: [6, 10], sobe: 'Somewhere, de West Side Story' },
   M7: { n: '7ª maior', i: [6, 11], sobe: 'o refrão de Take On Me' },
   P8: { n: '8ª justa', i: [7, 12], sobe: 'Over the Rainbow' },
@@ -2772,7 +2772,7 @@ const CADENCIAS = {
   sem: ['Semicadência', 'Para no V e deixa a frase no ar.'],
   dec: ['Deceptiva', 'O V7 promete a tônica e cai no sexto grau.'],
   // jazz e bossa: [nome, comentário, graus, 1 = o II V vem do tom menor]
-  jmaj: ['II V I maior', 'O caminho mais comum do jazz.', 'I7M IIm7 V7 I7M', 0], jmen: ['II V I menor', 'O meio-diminuto já anuncia a chegada em menor.', 'Im7 IIm7(♭5) V7 Im7', 1], jmis: ['II V menor, I maior', 'O II V vem do tom menor, mas a chegada é maior.', 'I7M IIm7(♭5) V7 I7M', 1],
+  jmaj: ['II V I maior', 'O caminho mais comum do jazz.', 'I7M IIm7 V7 I7M', 0], jmen: ['II V I menor', 'O meio-diminuto já anuncia a chegada em menor, como em Manhã de Carnaval.', 'Im7 IIm7(♭5) V7 Im7', 1], jmis: ['II V menor, I maior', 'O II V vem do tom menor, mas a chegada é maior.', 'I7M IIm7(♭5) V7 I7M', 1],
   jsub: ['II SubV I', 'O V7 é trocado pelo dominante a um trítono: o baixo desce por semitons.', 'I7M IIm7 SubV7 I7M', 0], jfun: ['Pelos fundos: IVm7 e ♭VII7', 'O “backdoor”: o ♭VII7 resolve no lugar do V7.', 'I7M IVm7 ♭VII7 I7M', 0], jpla: ['IV menor e I', 'A plagal da bossa: a 3ª do IV desce por semitons até a 5ª do I.', 'I7M IV7M IVm6 I7M', 0], jdec: ['II V e VIm7', 'O V7 promete o I7M e cai no VIm7.', 'I7M IIm7 V7 VIm7', 0], jsus: ['V7(sus4) e I', 'A dominante sem a 3ª resolve com suavidade.', 'I7M IIm7 V7(sus4) I7M', 0]
 };
 const MODULA = {
@@ -3215,7 +3215,7 @@ const FTX = '"Instrument Sans","Timpano Acidentes",system-ui,sans-serif', FTS = 
 
 class Folha {
   constructor(W, H, sp) { this.W = W; this.H = H; this.sp = sp; this.el = []; this.cordas = []; this.vagas = []; this.rot = ''; }
-  pauta(y, cl) { const i = this.cordas.length; for (let k = 0; k < 5; k++) this.cordas.push(y + k * this.sp); return { y, cl, i }; }
+  pauta(y, cl) { const i = this.cordas.length; (this.claves ||= []).push(cl); for (let k = 0; k < 5; k++) this.cordas.push(y + k * this.sp); return { y, cl, i }; }
   linha(y) { this.cordas.push(y); return { y, cl: null, i: this.cordas.length - 1 }; }
   g(n, x, y, o = {}) { this.el.push({ t: 'g', n, x, y, ...o }); }
   tapa(x, y, w, h) { this.el.push({ t: 'm', x, y, w, h }); }
@@ -3430,7 +3430,18 @@ class Palco {
   constructor(caixa, { aoVaga, aoPalco, cores, larg } = {}) { this.larg = larg;
     this.cx = caixa; this.cv = document.createElement('canvas'); this.cv.setAttribute('role', 'img'); caixa.append(this.cv); this.g = this.cv.getContext('2d'); this.cordas = []; this.ativos = {}; this.ondas = []; this.cores = cores; this.calmo = matchMedia('(prefers-reduced-motion:reduce)');
     this.ro = new ResizeObserver(() => this.refaz()); this.ro.observe(caixa); this.quadro = this.quadro.bind(this); const larga = () => { this.acompanha = false; }; ['pointerdown', 'wheel', 'touchmove'].forEach(k => caixa.addEventListener(k, larga, { passive: true }));
-    this.cv.addEventListener('click', e => { const r = this.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, v = this.folha?.vagas.find(v => x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h); if (v && aoVaga && aoVaga(v.i) !== false) return; aoPalco?.(x / r.width, y); });
+    this.cv.addEventListener('click', e => { if (this.arrastou) { this.arrastou = false; return; } const r = this.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, v = this.folha?.vagas.find(v => x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h); if (v && aoVaga && aoVaga(v.i) !== false) return; if (aoVaga && this.perto(x, y, aoVaga)) return; aoPalco?.(x / r.width, y); });
+    // arrastar para os lados leva o cursor de nota em nota; para cima e para baixo, rola a pauta
+    let d = null; const larga1 = () => { d = null; }, pos = e => { const r = this.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    this.cv.addEventListener('pointerdown', e => { this.arrastou = false; d = aoVaga && this.folha?.vagas.length && !e.button ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; });
+    this.cv.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; const dx = Math.abs(e.clientX - d.x), dy = Math.abs(e.clientY - d.y); if (!this.arrastou) { if (dy > 12 && dy > dx) return larga1(); if (dx < 10) return; this.arrastou = true; try { this.cv.setPointerCapture(d.id); } catch (z) { } } this.perto(...pos(e), aoVaga); });
+    ['pointerup', 'pointercancel'].forEach(k => this.cv.addEventListener(k, larga1));
+  }
+  // escolhe o lugar de escrita mais próximo do dedo; depois da última nota, volta para o fim
+  perto(x, y, aoVaga) {
+    const f = this.folha, vs = f?.vagas; if (!vs?.length) return false; const dy = v => Math.max(v.y - y, 0, y - v.y - v.h), linha = Math.min(...vs.map(dy)); if (linha > 28 && !this.arrastou) return false;
+    const l = vs.filter(v => dy(v) <= linha + 1), dx = v => Math.max(v.x - x, 0, x - v.x - v.w), u = vs.at(-1); if (l.includes(u) && x > u.x + u.w + 6 && aoVaga('fim') !== false) return true;
+    for (const v of l.sort((a, b) => dx(a) - dx(b)).slice(0, 3)) { if (v.i === f.sel) return true; if (aoVaga(v.i) !== false) return true; } return false;
   }
   fecha() { this.ro.disconnect(); cancelAnimationFrame(this.raf); this.morto = 1; }
   mostra(fn, { nasce } = {}) { this.fn = fn; this.nasce = nasce && !this.calmo.matches ? performance.now() : 0; this.refaz(); const k = this.folha?.foco; if (k !== this.focoAnt && k != null) { this.focoAnt = k; this.acompanha = false; this.foco(k); } }
@@ -3450,16 +3461,18 @@ class Palco {
   }
   pede() { if (!this.raf && !this.morto) { this.ult = 0; this.raf = requestAnimationFrame(this.quadro); } }
   puxa(i, x, a = 1) { if (!this.calmo.matches && this.cordas[i]) this.cordas[i].puxa(x, a * .62); this.pede(); }
-  puxaTodas(x, a = 1) { this.cordas.forEach((c, i) => this.puxa(i, x, a * (.55 + .45 * Math.random()) * (i % 2 ? -1 : 1))); }
+  puxaTodas(x, a = 1, so) { this.cordas.forEach((c, i) => (!so || so(i)) && this.puxa(i, x, a * (.55 + .45 * Math.random()) * (i % 2 ? -1 : 1))); }
   // acompanha o áudio; se a resposta ainda está escondida, só as cordas se mexem
   segue(at, revela, { pos = () => Som.pos(), vivo = () => Som.agora === at } = {}) { this.at = at; this.acompanha = true; this.fpos = pos; this.fvivo = vivo; this.k = 0; this.revela = revela; this.nt = new Set(at.evs.filter(e => e.m != null).map(e => e.t)).size; this.kt = 0; this.ut = -1; this.pede(); }
+  // com clave de sol e de fá na tela, vibra só a pauta das notas que soam
+  daPauta(t) { const cl = this.folha.claves || []; if (!cl.includes('sol') || !cl.includes('fa') || cl.length * 5 !== this.cordas.length) return; const ms = this.at.evs.filter(e => e.t === t && e.m != null).map(e => e.m); return i => ms.some(m => (m >= 60 ? 'sol' : 'fa') === cl[Math.floor(i / 5)]); }
   dispara(e) {
     const f = this.folha, alvo = this.revela && e.i != null ? f.el.find(x => x.cab && (x.id === '' + e.i || (x.id && x.id.startsWith(e.i + '.')))) : null, agora = performance.now();
     if (e.m == null) { if (e.t !== this.ut) this.puxaTodas(.5, e.f ? .16 : .1); return; }
     if (e.i != null && this.acompanha) this.foco(parseInt(e.i));
     if (e.i != null && this.revela) this.ativos[e.i] = agora + Math.max(180, (e.d || .3) * 1000 * .9);
     if (alvo) { const x = (alvo.x + .6 * f.sp) / this.W, l = alvo.cav; if (l) { this.puxa(l[0], x, .7); this.puxa(l[0] + 1, x, -.55); } else { let m = 0, md = 1e9; this.cordas.forEach((c, i) => { const q = Math.abs(c.y - alvo.y); if (q < md) { md = q; m = i; } }); this.puxa(m, x, .7); } this.ondas.push({ x: alvo.x + (GLIFOS[alvo.n][1] / 500) * f.sp, y: alvo.y, t: agora }); }
-    else if (e.t !== this.ut) { this.kt++; this.puxaTodas(this.nt > 1 ? .22 + .56 * (this.kt - 1) / (this.nt - 1) : .5, .85); }
+    else if (e.t !== this.ut) { this.kt++; this.puxaTodas(this.nt > 1 ? .22 + .56 * (this.kt - 1) / (this.nt - 1) : .5, .85, this.daPauta(e.t)); }
     this.ut = e.t;
   }
   quadro(t) {
@@ -3705,7 +3718,7 @@ function exAcordes(id, nome, desc, ids, niveis, comCifra, nInv, { cab = C_AB, ab
       const med = ops.flatMap(ns), clave = 'dupla';
       return {
         tipo: 'pad', certa: a, colunas: comCifra && ops.length > 3 && ops.length < 6 && ops.some(k => ACORDES[k][0].length > 22) ? 2 : undefined, pergunta: 'Que acorde é este?', sub: arp ? 'Uma nota de cada vez' : c.inv.length > 1 || inv ? 'Em qualquer posição' : c.ab.length === 1 && c.ab[0] === 'superior' ? 'Base embaixo, tríade superior em cima' : c.ab.length === 1 && c.ab[0] === 'tetrade' ? 'Base embaixo, tétrade superior em cima' : 'Posição fundamental', opcoes: ops.map(k => ({ id: k, r: comCifra ? ACORDES[k][1] : ACORDES[k][0], s: comCifra && ops.length < 11 ? ACORDES[k][0] : '' })),
-        toca: () => som(a), extras: [arp ? ['Juntas', () => som(a, false)] : ['Arpejar', () => som(a, true)], sup || tet ? ['Só a base', () => junto(baseSup(tet ? casca(famTet(tet)) : SUP[sup][3], r))] : tensa(a) ? ['Em camadas', () => camadas(ns(a), [osso(a).t[1], osso(a).s[1]])] : ['Só o baixo', () => segue([ns(a)[0]], 1.4)]],
+        toca: () => som(a), extras: [arp ? ['Juntas', () => som(a, false)] : ['Arpejar', () => som(a, true)], sup || tet ? ['Só a base', () => junto(baseSup(tet ? casca(famTet(tet)) : SUP[sup][3], r))] : tensa(a) ? ['Em camadas', () => camadas(ns(a), [osso(a).t[1], osso(a).s[1]])] : ['Só o baixo', () => segue([ns(a)[0]], 1.4).map(e => ({ ...e, i: '0.0' }))]],
         vazia: cenaNotas({ medir: med, clave }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: [{ ps: ns(x) }], medir: med, clave, rot: `${cif(x)}: ${nomes(ns(x))}` }) }),
         titulo: x => ACORDES[x][0], detalhe: `${tet ? fraseTet(tet, r) : sup ? fraseSup(sup, r) : DIZAB[ab] && (ab !== 'aberta' || tensa(a)) ? `${cif(a)} ${DIZAB[ab] + (ab === 'quartas' ? '' : semNotas(a, ns(a), r))}. De baixo para cima: ${rotulos(a, ns(a), r)}.` : `${cif(a)}: ${nomes(ns(a))}. ${maiuscula(`${nInv ? NOMEINV[inv].toLowerCase() + ', ' : ''}${nInv === 4 ? nomeAb(ab, forma) : aberta(ab)}`)}.`} ${ACORDES[a][3]}`, fala: FALA[a] || 'a_' + a,
         // outro nome para as mesmas notas vale meio certo
@@ -3864,12 +3877,12 @@ function exProgressao(id, nome, desc, estilo, niveis, padrao) {
 const SENTE = { 1: 'Some dentro do drone: é a casa.', b2: 'Aperta logo acima da tônica e quer descer.', 2: 'Aberta e leve, a um passo de casa.', b3: 'Escura e estável.', 3: 'Clara e estável.', 4: 'Fica suspensa e tende a cair para o 3.', s4: 'Bem no meio da oitava, a mais instável.', 5: 'Firme e aberta, quase tão calma quanto o 1.', b6: 'Pesada, puxa para o 5.', 6: 'Doce e aberta.', b7: 'Relaxada, com cara de blues.', 7: 'Muito tensa, falta um semitom para a tônica.' };
 // progressões que se repetem na história da música: [nome, estilo, menor, acordes, comentário]
 const CONSAG = {
-  pop: ['Quatro acordes do pop', 'classica', 0, 'I V vi IV', 'Aparece em centenas de canções.'], anos50: ['Balada dos anos 50', 'classica', 0, 'I vi IV V I', 'A volta das baladas doo-wop.'], canon: ['Cânone de Pachelbel', 'classica', 0, 'I V vi iii IV I IV V', 'O baixo desce em quartas e sobe em segundas.'], circulo: ['Círculo de quintas', 'classica', 0, 'I vi ii V7 I', 'Do vi em diante, cada fundamental cai uma quinta.'], seisquatro: ['Cadência com 6/4', 'classica', 0, 'I IV I64 V7 I', 'O 6/4 adia a dominante sobre o mesmo baixo.'],
+  pop: ['Quatro acordes do pop', 'classica', 0, 'I V vi IV', 'Aparece em centenas de canções.'], anos50: ['Balada dos anos 50', 'classica', 0, 'I vi IV V I', 'A volta das baladas doo-wop e da Jovem Guarda.'], canon: ['Cânone de Pachelbel', 'classica', 0, 'I V vi iii IV I IV V', 'O baixo desce em quartas e sobe em segundas.'], circulo: ['Círculo de quintas', 'classica', 0, 'I vi ii V7 I', 'Do vi em diante, cada fundamental cai uma quinta.'], seisquatro: ['Cadência com 6/4', 'classica', 0, 'I IV I64 V7 I', 'O 6/4 adia a dominante sobre o mesmo baixo.'],
   andaluza: ['Cadência andaluza', 'classica', 1, 'i VII VI V', 'O baixo desce quatro degraus, como no flamenco.'], folia: ['Folia', 'classica', 1, 'i V i VII III VII i V i', 'Base de variações desde o século XVII.'], romanesca: ['Romanesca', 'classica', 1, 'III VII i V III VII i V i', 'Fórmula do Renascimento, parente da Folia.'], royal: ['Pop japonês', 'classica', 0, 'IV V iii vi', 'O “royal road”, muito usado em animes.'], popvi: ['Pop a partir do vi', 'classica', 0, 'vi IV I V', 'A volta do pop começando no menor.'], passamod: ['Passamezzo moderno', 'classica', 0, 'I IV I V I IV I V I', 'A mesma dança do Renascimento, em tom maior.'], vivaldi: ['Sequência de quintas', 'classica', 1, 'i iv VII III VI ii°6 V i', 'Cada fundamental cai uma quinta, como em Vivaldi.'],
   subv: ['II SubV I', 'popular', 0, 'IIm7 SubV7 I7M', 'O baixo desce por semitons.'], fundos: ['Entrada pelos fundos', 'popular', 0, 'I7M IVm7 ♭VII7 I7M', 'O “backdoor”: o ♭VII7 resolve no lugar do V7.'], susp: ['V sus que resolve', 'popular', 0, 'IIm7 V7(sus4) V7 I7M', 'A 4ª segura a tensão antes de o V7 chegar.'], cadeia: ['Dominantes em cadeia', 'popular', 0, 'V7/VI V7/II V7/V V7 I7M', 'Cada dominante cai no próximo, como no ragtime.'], rhythm: ['Rhythm changes', 'popular', 0, 'I7M VIm7 IIm7 V7 IIIm7 V7/II IIm7 V7', 'A volta de “I Got Rhythm”, base de muitos temas do bebop.'], passagem: ['Diminuto de passagem', 'popular', 0, 'I7M ♯I° IIm7 V7 I7M', 'O baixo sobe por semitons até o II, como no samba e no choro.'],
   blues: ['Blues', 'popular', 0, 'I7 IV7 I7 V7 IV7 I7', 'As mudanças dos 12 compassos, sempre com 7ª menor.'], bluesm: ['Blues menor', 'popular', 1, 'Im7 IVm7 Im7 ♭VI7 V7 Im7', 'O ♭VI7 cai por semitom no V7.'], cliche: ['Clichê menor', 'popular', 1, 'Im Im(7M) Im7 Im6', 'O acorde fica parado e uma voz desce por semitons: 1, 7M, 7 e 6.'],
   passamezzo: ['Passamezzo antico', 'classica', 1, 'i VII i V III VII i V i', 'Dança do Renascimento; base de Greensleeves.'],
-  doiscinco: ['II V I', 'popular', 0, 'IIm7 V7 I7M', 'O bloco básico do jazz e da bossa.'], turn: ['Turnaround', 'popular', 0, 'I7M VIm7 IIm7 V7 I7M', 'A volta que prepara o recomeço.'], turnsec: ['Turnaround com V7/II', 'popular', 0, 'I7M V7/II IIm7 V7 I7M', 'O VI vira dominante do II.'], tresseis: ['III VI II V', 'popular', 0, 'IIIm7 V7/II IIm7 V7 I7M', 'Final de muitos standards.'], bossa: ['Começo de bossa', 'popular', 0, 'I7M V7/V IIm7 V7 I7M', 'O II maior com 7ª antes do II menor.'], porta: ['IV menor', 'popular', 0, 'I7M IV7M IVm6 I7M', 'O IV escurece antes de voltar para casa.'],
+  doiscinco: ['II V I', 'popular', 0, 'IIm7 V7 I7M', 'O bloco básico do jazz e da bossa.'], turn: ['Turnaround', 'popular', 0, 'I7M VIm7 IIm7 V7 I7M', 'A volta que prepara o recomeço.'], turnsec: ['Turnaround com V7/II', 'popular', 0, 'I7M V7/II IIm7 V7 I7M', 'O VI vira dominante do II.'], tresseis: ['III VI II V', 'popular', 0, 'IIIm7 V7/II IIm7 V7 I7M', 'Final de muitos standards.'], bossa: ['Começo de bossa', 'popular', 0, 'I7M V7/V IIm7 V7 I7M', 'O II maior com 7ª antes do II menor, como em Garota de Ipanema e Só Danço Samba.'], porta: ['IV menor', 'popular', 0, 'I7M IV7M IVm6 I7M', 'O IV escurece antes de voltar para casa.'],
   folhas: ['Ciclo de quartas em menor', 'popular', 1, 'IVm7 ♭VII7 ♭III7M ♭VI7M IIm7(♭5) V7 Im7', 'Passa pelo relativo maior e volta.'], doiscincom: ['II V I menor', 'popular', 1, 'IIm7(♭5) V7 Im7', 'O bloco básico em tom menor.'], epica: ['♭VI, ♭VII e I', 'popular', 0, 'I7M ♭VI7M ♭VII7M I7M', 'Dois empréstimos do tom menor sobem por tons até a tônica.'], dameron: ['Turnaround com empréstimos', 'popular', 0, 'I7M ♭III7M ♭VI7M ♭II7M I7M', 'A volta de “Lady Bird”, de Tadd Dameron, toda em 7M.'], turnm: ['Turnaround menor', 'popular', 1, 'Im7 ♭VI7M IIm7(♭5) V7 Im7', 'A volta em tom menor.']
 };
 // em vez de escrever os acordes, reconhecer a fórmula inteira pelo nome
@@ -3924,7 +3937,7 @@ const EXS = [
     niveis: [['5ª ou 8ª justa', { itens: ['P5', 'P8'] }], ['4ª ou 5ª justa', { itens: ['P4', 'P5'] }], ['4ª, 5ª ou 8ª justa', { itens: ['P4', 'P5', 'P8'] }], ['3ª maior ou 5ª', { itens: ['M3', 'P5'] }], ['3ª maior, 4ª ou 5ª', { itens: ['M3', 'P4', 'P5'] }], ['3ª menor ou maior', { itens: ['m3', 'M3'] }], ['3ªs e 5ª', { itens: ['m3', 'M3', 'P5'] }], ['3ªs, 4ª e 5ª', { itens: ['m3', 'M3', 'P4', 'P5'] }], ['2ª menor ou maior', { itens: ['m2', 'M2'] }], ['2ª maior ou 3ª menor', { itens: ['M2', 'm3'] }], ['2ªs e 3ªs', { itens: ['m2', 'M2', 'm3', 'M3'] }], ['Da 2ª menor à 5ª justa', { itens: ['m2', 'M2', 'm3', 'M3', 'P4', 'P5'] }], ['6ª maior ou 8ª', { itens: ['M6', 'P8'] }], ['6ª menor ou maior', { itens: ['m6', 'M6'] }], ['5ª, 6ªs e 8ª', { itens: ['P5', 'm6', 'M6', 'P8'] }], ['7ª maior ou 8ª', { itens: ['M7', 'P8'] }], ['7ª menor ou maior', { itens: ['m7', 'M7'] }], ['7ªs e 8ª', { itens: ['m7', 'M7', 'P8'] }], ['6ªs, 7ªs e 8ª', { itens: ['m6', 'M6', 'm7', 'M7', 'P8'] }], ['4ª, trítono e 5ª', { itens: ['P4', 'TT', 'P5'] }], ['Do trítono à 8ª', { itens: ['TT', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8'] }], ['Todos até a 8ª', { itens: ['m2', 'M2', 'm3', 'M3', 'P4', 'TT', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8'] }], ['Descendo: 5ª ou 8ª', { itens: ['P5', 'P8'], dir: ['desc'] }], ['Descendo: 3ªs', { itens: ['m3', 'M3'], dir: ['desc'] }], ['Descendo: 3ªs, 4ª, 5ª e 8ª', { itens: ['m3', 'M3', 'P4', 'P5', 'P8'], dir: ['desc'] }], ['Descendo: da 2ª menor à 5ª', { itens: ['m2', 'M2', 'm3', 'M3', 'P4', 'P5'], dir: ['desc'] }], ['Descendo: 6ªs, 7ªs e 8ª', { itens: ['m6', 'M6', 'm7', 'M7', 'P8'], dir: ['desc'] }], ['Descendo: todos até a 8ª', { itens: ['m2', 'M2', 'm3', 'M3', 'P4', 'TT', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8'], dir: ['desc'] }], ['Juntas: 5ª ou 8ª', { itens: ['P5', 'P8'], dir: ['har'] }], ['Juntas: 3ªs', { itens: ['m3', 'M3'], dir: ['har'] }], ['Juntas: 3ªs, 4ª, 5ª e 8ª', { itens: ['m3', 'M3', 'P4', 'P5', 'P8'], dir: ['har'] }], ['Juntas: 2ªs e 7ªs', { itens: ['m2', 'M2', 'm7', 'M7'], dir: ['har'] }], ['Juntas: 3ªs e 6ªs', { itens: ['m3', 'M3', 'm6', 'M6'], dir: ['har'] }], ['Juntas: todos até a 8ª', { itens: ['m2', 'M2', 'm3', 'M3', 'P4', 'TT', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8'], dir: ['har'] }], ['Subindo ou descendo', { itens: ['m2', 'M2', 'm3', 'M3', 'P4', 'TT', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8'], dir: ['asc', 'desc'] }], ['Subindo, descendo e juntas', { itens: ['m2', 'M2', 'm3', 'M3', 'P4', 'TT', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8'], dir: ['asc', 'desc', 'har'] }], ['9ªs e 10ªs', { itens: ['m9', 'M9', 'm10', 'M10'] }], ['Da 8ª à 12ª', { itens: ['P8', 'm9', 'M9', 'm10', 'M10', 'P11', 'P12'] }], ['Descendo: 4ª ou 5ª', { itens: ['P4', 'P5'], dir: ['desc'] }], ['Descendo: 2ªs', { itens: ['m2', 'M2'], dir: ['desc'] }], ['Descendo: 6ªs', { itens: ['m6', 'M6'], dir: ['desc'] }], ['Descendo: 7ªs e 8ª', { itens: ['m7', 'M7', 'P8'], dir: ['desc'] }], ['Juntas: 3ªs e 5ª', { itens: ['m3', 'M3', 'P5'], dir: ['har'] }], ['Juntas: 6ªs', { itens: ['m6', 'M6'], dir: ['har'] }], ['Juntas: 2ªs', { itens: ['m2', 'M2'], dir: ['har'] }], ['Juntas: 4ª, trítono e 5ª', { itens: ['P4', 'TT', 'P5'], dir: ['har'] }], ['8ª ou 9ª maior', { itens: ['P8', 'M9'] }], ['9ª menor ou maior', { itens: ['m9', 'M9'] }]],
     campos: [{ k: 'itens', r: 'Intervalos', t: 'varios', ops: opsDe(INT, v => v.n) }, { k: 'dir', r: 'Como ouvir', t: 'varios', ops: [['asc', 'Subindo'], ['desc', 'Descendo'], ['har', 'Notas juntas']] }, C_TEMPO],
     gera(c) {
-      const a = sorteia('intervalos', c.itens), largo = c.itens.some(k => INT[k].i[1] > 12), dir = um(c.dir), iv = INT[a].i, neg = [-iv[0], -iv[1]], r = dir === 'desc' ? raizPara([neg], 64, 79) : raizPara([iv], largo ? 50 : 53, largo ? 62 : 68), d = .82 * c.tempo;
+      const a = sorteia('intervalos', c.itens), largo = c.itens.some(k => INT[k].i[1] > 12), dir = um(c.dir), iv = INT[a].i, gira = () => saco('baixo', RAIZES), r = dir === 'desc' ? sobe(raizPara([iv], 64 - iv[1], 79 - iv[1], gira), iv) : raizPara([iv], largo ? 50 : 53, largo ? 62 : 68, gira), d = .82 * c.tempo;
       const ns = x => [r, dir === 'desc' ? desce(r, INT[x].i) : sobe(r, INT[x].i)], har = dir === 'har', som = (x, m = har, k = 1) => m ? junto(ns(x)) : har ? arpeja(ns(x), { passo: d }) : segue(ns(x), d * k), med = c.itens.flatMap(ns), clave = escolheClave(med), cancao = dir === 'desc' ? INT[a].desce : INT[a].sobe;
       return {
         tipo: 'pad', certa: a, pergunta: 'Que intervalo é este?', sub: har ? 'As duas notas juntas' : dir === 'desc' ? 'Descendo' : 'Subindo', opcoes: Object.keys(INT).filter(k => c.itens.includes(k)).map(k => ({ id: k, r: INT[k].n })),
@@ -4011,7 +4024,7 @@ const EXS = [
     gera(c) {
       const a = sorteia('aberturas', c.itens), esp = x => x === 'quartas' || x === 'superior', qs = c.itens.some(esp) ? c.q.filter(q => QUARTAS[q] && SUP_DE[q]) : c.q, q = um(qs.length ? qs : ['7M', '7', 'm7']), inv = esp(a) ? 0 : +saco('abinv', c.inv), forma = rnd(5040), r = raizComum(c.itens.flatMap(x => intsAb(q, x, forma, [q])), intsAb(q, a, forma, [q]), 48, 59), arp = um(c.toque) === 'arpejo';
       const base = baixa(inverte(ACORDES[q][2].map(i => sobe(r, i)), inv), r, inv), ns = x => x === 'fechada' ? base : esp(x) ? montaAb(q, r, x, forma, 0, [q]) : abre(base, 0, x), som = (x, m) => (m ?? arp) ? arpeja(ns(x), ns(x).length > 5 ? { passo: .26 } : {}) : junto(ns(x)), med = c.itens.flatMap(ns), clave = 'dupla', nome = x => C_AB4.ops.find(o => o[0] === x)[1];
-      return { tipo: 'pad', certa: a, pergunta: 'Que abertura é esta?', sub: `${ACORDES[q][0]}${c.inv.length > 1 ? ', em qualquer posição' : ''}`, opcoes: C_AB4.ops.filter(o => c.itens.includes(o[0])).map(([id, n]) => ({ id, r: n })), toca: () => som(a), extras: [['Arpejar', () => som(a, true)], ['Só as pontas', () => junto([ns(a)[0], ns(a).at(-1)])]], vazia: cenaNotas({ medir: med, clave }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: [{ ps: ns(x) }], medir: med, clave, rot: `${nome(x)}: ${nomes(ns(x))}` }) }), titulo: nome, detalhe: a === 'superior' ? fraseSup(supDe(q, [q], forma), r) : `${cifraNota(r)}${ACORDES[q][1]}${inv ? '/' + cifraNota(base[0]) : ''}. De baixo para cima: ${rotulos(q, ns(a), r)}.` };
+      return { tipo: 'pad', certa: a, pergunta: 'Que abertura é esta?', sub: `${ACORDES[q][0]}${c.inv.length > 1 ? ', em qualquer posição' : ''}`, opcoes: C_AB4.ops.filter(o => c.itens.includes(o[0])).map(([id, n]) => ({ id, r: n })), toca: () => som(a), extras: [['Arpejar', () => som(a, true)], ['Só as pontas', () => junto([ns(a)[0], ns(a).at(-1)]).map((e, k) => ({ ...e, i: `0.${k ? ns(a).length - 1 : 0}` }))]], vazia: cenaNotas({ medir: med, clave }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: [{ ps: ns(x) }], medir: med, clave, rot: `${nome(x)}: ${nomes(ns(x))}` }) }), titulo: nome, detalhe: a === 'superior' ? fraseSup(supDe(q, [q], forma), r) : `${cifraNota(r)}${ACORDES[q][1]}${inv ? '/' + cifraNota(base[0]) : ''}. De baixo para cima: ${rotulos(q, ns(a), r)}.` };
     }
   },
   {
@@ -4022,7 +4035,7 @@ const EXS = [
       const a = sorteia('superiores', c.itens), b = SUP[a][3], so = b === 'b', irmas = Object.keys(SUP).filter(x => SUP[x][3] === b), minhas = irmas.filter(x => c.itens.includes(x)), itens = minhas.length > 1 ? minhas : irmas, inv = +saco('supinv', c.inv), arp = um(c.toque) === 'arpejo';
       const r = raizComum([...BASES[b], ...itens.flatMap(notasSup)], [...BASES[b], ...notasSup(a)], 45, 56), base = baseSup(b, r), tri = x => triSup(x, base, inv), ns = x => [...enxuga(base, tri(x)), ...tri(x)], som = (x, m) => (m ?? arp) ? arpeja(ns(x), { passo: .24 }) : junto(ns(x)), med = itens.flatMap(ns);
       return {
-        tipo: 'pad', certa: a, pergunta: 'Que tríade está em cima?', sub: so ? `Sobre o baixo ${nomeMin(r)}` : `Sobre ${cifraNota(r)}${ACORDES[b][1]}`, opcoes: itens.map(x => ({ id: x, r: SUP[x][0], s: tensSup(x) })), toca: () => som(a), extras: [['Só a de cima', () => junto(tri(a)).map((e, k) => ({ ...e, i: `0.${k + ns(a).length - 3}` }))], ['Só a base', () => junto(base).map((e, k) => ({ ...e, i: `0.${enxuga(base, tri(a)).findIndex(p => midi(p) === midi(base[k]))}` }))]],
+        tipo: 'pad', certa: a, pergunta: 'Que tríade está em cima?', sub: so ? `Sobre o baixo ${nomeMin(r)}` : `Sobre ${cifraNota(r)}${ACORDES[b][1]}`, opcoes: itens.map(x => ({ id: x, r: SUP[x][0], s: tensSup(x) })), toca: () => som(a), extras: [['Só a de cima', () => junto(tri(a)).map((e, k) => ({ ...e, i: `0.${k + ns(a).length - 3}` }))], ['Só a base', () => junto(base).map((e, k) => ({ ...e, i: (z => z < 0 ? undefined : `0.${z}`)(ns(a).findIndex(p => midi(p) === midi(base[k]))) }))]],
         vazia: cenaNotas({ medir: med, clave: 'dupla' }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: [{ ps: ns(x) }], medir: med, clave: 'dupla', rot: fraseSup(x, r) }) }), titulo: x => `Tríade ${SUP[x][0]}`, detalhe: `${fraseSup(a, r)} ${SUP[a][4]}`,
         meio: x => x !== a && classes(ns(x)) === classes(ns(a)) ? `Com ${cifraNota(r)}${ACORDES[b][1]} embaixo, ${SUP[x][0]} e ${SUP[a][0]} completam o mesmo acorde. Só muda a nota que se repete em cima.` : null,
         fala: ['a_' + SUP[a][2], 'i_' + ['P8', 'm2', 'M2', 'm3', 'M3', 'P4', 'TT', 'P5', 'm6', 'M6', 'm7', 'M7'][SUP[a][1][1]]]
@@ -4050,7 +4063,7 @@ const EXS = [
     campos: [{ k: 'itens', r: 'Posições', t: 'varios', ops: faixa(4).map(i => ['' + i, NOMEINV[i]]), nota: 'A 3ª inversão usa sempre um acorde com 7ª.' }, { k: 'q', r: 'Acordes', t: 'varios', ops: [['M', 'Maior'], ['m', 'Menor'], ['d', 'Diminuta'], ['7', '7'], ['7M', '7M'], ['m7', 'm7'], ['hd', 'm7(♭5)'], ['mM', 'm(7M)'], ['7Ms5', '7M(♯5)']] }, C_AB, C_TOQUE],
     gera(c) {
       const a = sorteia('inversoes', c.itens), so4 = c.q.filter(x => ACORDES[x][2].length > 3), q = um(a === '3' || (c.itens.includes('3') && so4.length) ? (so4.length ? so4 : ['7']) : c.q), aberta = saco('invab', c.ab) === 'aberta', lo = aberta ? 45 : 48, r = raizPara(ACORDES[q][2], lo, lo + 11), arp = um(c.toque) === 'arpejo', forma = rnd(6), ns = x => { const f = inverte(ACORDES[q][2].map(i => sobe(r, i)), +x), v = aberta ? abre(f, forma) : f, k = Math.floor((midi(v[0]) - lo) / 12); return v.map(p => oit(p, -k)); }, som = (x, m) => (m ?? arp) ? arpeja(ns(x)) : junto(ns(x)), ids = c.itens.filter(x => +x < ACORDES[q][2].length).sort(), grau = ['a fundamental', 'a terça', 'a quinta', 'a sétima'], med = ids.flatMap(ns), clave = 'dupla';
-      return { tipo: 'pad', certa: a, pergunta: 'Que nota está no baixo?', sub: `Acorde ${ACORDES[q][0].toLowerCase()}`, opcoes: ids.map(x => ({ id: x, r: NOMEINV[x], s: `${grau[x]} no baixo` })), colunas: 1, toca: () => som(a), extras: [['Arpejar', () => som(a, true)], ['Só o baixo', () => segue([ns(a)[0]], 1.4)]], vazia: cenaNotas({ medir: med, clave }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: [{ ps: ns(x) }], medir: med, clave, rot: NOMEINV[x] }) }), titulo: x => NOMEINV[x], detalhe: `${cifraNota(r)}${ACORDES[q][1]}${+a ? '/' + cifraNota(ns(a)[0]) : ''}: ${grau[a]}, ${nomeMin(ns(a)[0])}, está no baixo.`, fala: 'v_' + a };
+      return { tipo: 'pad', certa: a, pergunta: 'Que nota está no baixo?', sub: `Acorde ${ACORDES[q][0].toLowerCase()}`, opcoes: ids.map(x => ({ id: x, r: NOMEINV[x], s: `${grau[x]} no baixo` })), colunas: 1, toca: () => som(a), extras: [['Arpejar', () => som(a, true)], ['Só o baixo', () => segue([ns(a)[0]], 1.4).map(e => ({ ...e, i: '0.0' }))]], vazia: cenaNotas({ medir: med, clave }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: [{ ps: ns(x) }], medir: med, clave, rot: NOMEINV[x] }) }), titulo: x => NOMEINV[x], detalhe: `${cifraNota(r)}${ACORDES[q][1]}${+a ? '/' + cifraNota(ns(a)[0]) : ''}: ${grau[a]}, ${nomeMin(ns(a)[0])}, está no baixo.`, fala: 'v_' + a };
     }
   },
   {
@@ -4152,7 +4165,7 @@ const EXS = [
     gera(c) {
       const a = sorteia('compasso', c.itens), NC = { '2/4': 'Binário simples', '3/4': 'Ternário simples', '6/8': 'Binário composto', '9/8': 'Ternário composto', '5/4': 'Quinário', '7/8': 'Setenário' }, tom = um([N(0), N(4), N(1), N(3)]), I = [0, 2, 4].map((_, k) => sobe(emRegiao(tom, 55), [F, M3_, P5_][k])), V = [F, m3_, P5_].map(x => sobe(emRegiao(sobe(tom, [1, 2]), 55), x)), b0 = emRegiao(tom, 43), mel = faixa(40).map(() => um([0, 2, 4, 5, 7]));
       const som = x => { const gs = PULSO[x], comp = x === '7/8' ? 1 : x.endsWith('8') ? .2 : .26, u = (x.endsWith('/8') ? .215 : .25) * c.tempo, r = []; let t = 0, k = 0; const forte5 = x === '5/4' ? 3 : -1; for (let q = 0; q < (gs.length > 3 ? 4 : 5); q++) { const ac = q % 2 ? V : I; gs.forEach((g, gi) => { const tg = t; g.forEach((d, j) => { r.push({ t, p: 'chocalho', v: j ? .28 : .4, i: `${gi}.${j}` }); if (d === 4) r.push({ t: t + 2 * u, p: 'chocalho', v: .22 }); t += d * u; }); if (gi === 0) { r.push({ t: tg, p: 'bumbo', v: .95, f: 1 }); r.push({ t: tg, m: midi(q % 2 ? oit(sobe(b0, [4, 7]), -1) : b0), d: (t - tg) * .95, v: .9 }); } else { if (gi === forte5) r.push({ t: tg, p: 'bumbo', v: .55 }); else r.push({ t: tg, p: 'pandeiro', v: .32 }); ac.forEach(p => r.push({ t: tg, m: midi(p), d: Math.min(.3, (t - tg) * .5), v: .5 })); } if (gi === 0 || Math.random() < .5) r.push({ t: tg, m: midi(sobe(emRegiao(tom, 67), [[0, 0], [2, 4], [4, 7], [5, 9], [7, 12]][mel[k++] % 5])), d: (t - tg) * .9, v: .55 }); }); } r.push({ t, p: 'bumbo', v: .9 }, ...I.map(p => ({ t, m: midi(p), d: 1, v: .6 })), { t, m: midi(b0), d: 1, v: .9 }); return r; }; const G = {}, de = x => G[x] ||= som(x);
-      return { tipo: 'pad', certa: a, pergunta: 'Que compasso é este?', sub: 'O bumbo marca o primeiro tempo', opcoes: Object.keys(PULSO).filter(k => c.itens.includes(k)).map(k => ({ id: k, r: k, s: NC[k] })), toca: () => de(a), extras: [], vazia: cenaCorda(), variante: x => ({ evs: de(x), cena: cenaPulso(x) }), titulo: x => `${x}, ${NC[x].toLowerCase()}`, detalhe: { '2/4': 'Dois tempos: um forte e um fraco, como numa marcha.', '3/4': 'Três tempos: um forte e dois fracos, como na valsa.', '6/8': 'Dois tempos, cada um dividido em três.', '9/8': 'Três tempos, cada um dividido em três.', '5/4': 'Cinco tempos, aqui agrupados em 3 + 2.', '7/8': 'Sete colcheias, aqui agrupadas em 2 + 2 + 3.' }[a] };
+      return { tipo: 'pad', certa: a, pergunta: 'Que compasso é este?', sub: 'O bumbo marca o primeiro tempo', opcoes: Object.keys(PULSO).filter(k => c.itens.includes(k)).map(k => ({ id: k, r: k, s: NC[k] })), toca: () => de(a), extras: [], vazia: cenaCorda(), variante: x => ({ evs: de(x), cena: cenaPulso(x) }), titulo: x => `${x}, ${NC[x].toLowerCase()}`, detalhe: { '2/4': 'Dois tempos: um forte e um fraco, como no samba e no baião.', '3/4': 'Três tempos: um forte e dois fracos, como na valsa.', '6/8': 'Dois tempos, cada um dividido em três.', '9/8': 'Três tempos, cada um dividido em três.', '5/4': 'Cinco tempos, aqui agrupados em 3 + 2.', '7/8': 'Sete colcheias, aqui agrupadas em 2 + 2 + 3.' }[a] };
     }
   },
   {
@@ -4358,7 +4371,7 @@ class Treino {
       h('header.topo', { 'data-cor': 1 }, h('button.ib', { 'aria-label': 'Sair do treino', html: ic('x'), onclick: () => this.sai() }), h('div.marcha', { role: 'img' }), h('button.nivel', { onclick: () => o.ex ? folhaNiveis(EX[o.ex], () => abreEx(o.ex)) : null, disabled: !o.ex }, o.rotulo)),
       h('section.palco', {}, h('div.perg', { 'aria-live': 'polite' }, h('h1#perg', { tabindex: '-1' }), h('p#sub')), h('div.pauta'), h('div.tocador')),
       h('section.mesa'), h('footer.pe'));
-    troca(this.no, this); this.palco = new Palco($('.pauta', this.no), { aoVaga: i => this.aoVaga?.(i), aoPalco: () => this.ouvir() }); this.proxima(true);
+    troca(this.no, this); this.palco = new Palco($('.pauta', this.no), { aoVaga: i => this.aoVaga ? this.aoVaga(i) : false, aoPalco: () => this.ouvir() }); this.proxima(true);
   }
   fecha() { this.palco?.fecha(); Mic.fecha(); Som.drone(null); clearTimeout(this.tauto); clearTimeout(this.tsom); }
   // há algo escrito que ainda não foi conferido?
@@ -4423,7 +4436,7 @@ function grade(ops, { colunas, teclas, estado = () => '', aoTocar, porFuncao } =
   const sobra = n % c, base = c * (sobra || 1), linhas = Math.ceil(n / c);
   return h('div.grade' + (linhas <= 2 ? '.alta' : linhas >= 5 ? '.densa' : ''), { style: `--c:${base}` }, ops.map((o, i) => celula(o, estado(o.id), aoTocar, `grid-column:span ${sobra && i >= n - sobra ? c : sobra || 1}`)));
 }
-function celula(o, e, aoTocar, st) { return h('button.cel' + (e ? '.' + e : ''), { 'data-id': o.id, style: st, 'aria-label': o.a || null, onclick: () => aoTocar(o.id) }, h('span', { html: o.r + (e === 'certo' ? '<em class="ma"> ✓</em>' : e === 'meio' ? '<em class="ma"> ½</em>' : e === 'errado' ? '<em class="ma"> ✕</em>' : '') }), o.s ? h('small', {}, o.s) : null); }
+function celula(o, e, aoTocar, st) { return h('button.cel' + (o.vazia ? '.vazia' : e ? '.' + e : ''), { 'data-id': o.id, disabled: !!o.vazia, style: st, 'aria-label': o.a || null, onclick: () => aoTocar(o.id) }, h('span', { html: o.r + (e === 'certo' ? '<em class="ma"> ✓</em>' : e === 'meio' ? '<em class="ma"> ½</em>' : e === 'errado' ? '<em class="ma"> ✕</em>' : '') }), o.s ? h('small', {}, o.s) : null); }
 // respostas em forma de uma oitava de teclado
 function gradeTeclas(ops, { teclas, estado, aoTocar }) {
   const br = [0, 2, 4, 5, 7, 9, 11], el = h('div.oitava'); const faz = (pc, cls, left) => { const o = ops.find(x => x.h === pc), e = o ? estado(o.id) : ''; return h('button.' + cls + (e ? '.' + e : ''), { style: left, disabled: !o, 'data-id': o?.id, 'aria-label': o ? o.r : 'indisponível', onclick: () => aoTocar(o.id) }, o ? h('span', {}, o.r + (e === 'certo' ? ' ✓' : e === 'errado' ? ' ✕' : '')) : null); };
@@ -4436,7 +4449,7 @@ const Tipos = {
   pad: {
     abre(T, q) { T.revela = false; T.palco.mostra(q.vazia); T.tocador(); this.pinta(T, q); },
     pinta(T, q) {
-      const m = $('.mesa', T.no), fim = T.fase === 'fim'; m.replaceChildren(grade(q.opcoes, { colunas: q.colunas, teclas: q.teclas, estado: id => !fim ? '' : id === q.certa ? 'certo' : id === T.dado ? (T.meio ? 'meio' : 'errado') : 'fora', aoTocar: id => this.toque(T, q, id) }));
+      const m = $('.mesa', T.no), fim = T.fase === 'fim'; m.replaceChildren(grade(q.painel || q.opcoes, { colunas: q.colunas, teclas: q.teclas, estado: id => !fim ? '' : id === q.certa ? 'certo' : id === T.dado ? (T.meio ? 'meio' : 'errado') : 'fora', aoTocar: id => this.toque(T, q, id) }));
       if (fim) return; T.rodape(T.explora ? h('p.dica', {}, 'Toque nas opções para ouvir como soam. Não vale como resposta.') : T.naoSei(() => this.responde(T, q, null)), h('button.bt.fraca', { 'aria-pressed': T.explora, onclick: () => { T.explora = !T.explora; Som.para(); T.palco.mostra(q.vazia); T.titulo(T.explora ? 'Compare as opções' : q.pergunta, T.explora ? q.compara || '' : q.sub); this.pinta(T, q); } }, T.explora ? 'Voltar a responder' : 'Ouvir as opções'));
     },
     toque(T, q, id) { if (T.fase === 'pergunta' && !T.explora) return this.responde(T, q, id); this.mostra(T, q, id); },
@@ -4449,11 +4462,11 @@ const Tipos = {
   },
   // ---- sequência de graus, acordes ou funções ----
   seq: {
-    abre(T, q) { T.revela = false; T.resp = faixa(q.n).map(i => q.dadas[i] ? q.certa[i] : null); T.sel = T.resp.indexOf(null); T.marcas = null; T.tocador(); T.aoVaga = i => { if (T.fase === 'fim' || q.dadas[i]) return false; T.sel = i; this.pinta(T, q); }; this.pinta(T, q); },
+    abre(T, q) { T.revela = false; T.resp = faixa(q.n).map(i => q.dadas[i] ? q.certa[i] : null); T.sel = T.resp.indexOf(null); T.marcas = null; T.tocador(); T.aoVaga = i => { if (T.fase === 'fim' || i === 'fim' || q.dadas[i]) return false; T.sel = i; this.pinta(T, q); }; this.pinta(T, q); },
     estado(T, ver) { return { resp: T.resp, sel: T.fase === 'fim' ? -1 : T.sel, marcas: T.marcas, ver }; },
     pinta(T, q) {
       T.palco.mostra(q.cena(this.estado(T, T.fase === 'fim')), T.fase === 'fim' && !T.nasceu ? (T.nasceu = 1, { nasce: 1 }) : {}); if (T.fase === 'fim') return; T.nasceu = 0;
-      $('.mesa', T.no).replaceChildren(grade(q.opcoes, { colunas: q.colunas, teclas: q.teclas, porFuncao: q.porFuncao, aoTocar: id => { if (T.sel < 0) return; T.marcas = null; T.resp[T.sel] = id; if (q.previa && Geral.responde) T.som(q.previa(id), { revela: false }); const p = T.resp.findIndex((_, i) => i > T.sel && !q.dadas[i]), z = T.resp.indexOf(null); T.sel = p >= 0 ? p : z >= 0 ? z : T.sel; this.pinta(T, q); } })); this.pe(T, q);
+      $('.mesa', T.no).replaceChildren(grade(q.painel || q.opcoes, { colunas: q.colunas, teclas: q.teclas, porFuncao: q.porFuncao, aoTocar: id => { if (T.sel < 0) return; T.marcas = null; T.resp[T.sel] = id; if (q.previa && Geral.responde) T.som(q.previa(id), { revela: false }); const p = T.resp.findIndex((_, i) => i > T.sel && !q.dadas[i]), z = T.resp.indexOf(null); T.sel = p >= 0 ? p : z >= 0 ? z : T.sel; this.pinta(T, q); } })); this.pe(T, q);
     },
     pe(T, q) { const cheio = !T.resp.includes(null); T.rodape(h('button.ibt#apaga', { 'aria-label': 'Apagar', html: ic('apaga'), onclick: () => { T.marcas = null; let i = T.sel < 0 ? T.resp.length - 1 : T.resp[T.sel] != null ? T.sel : T.sel - 1; while (i >= 0 && (q.dadas[i] || T.resp[i] == null)) i--; if (i >= 0) { T.resp[i] = null; T.sel = i; this.pinta(T, q); } } }), T.tent ? h('button.bt.fraca', { onclick: () => this.fecha(T, q, false) }, 'Ver a resposta') : q.minha ? h('button.bt.fraca', { onclick: () => T.som(q.minha(T.resp), { revela: false }) }, 'Ouvir a minha') : T.naoSei(() => { T.marcas = T.resp.map((x, i) => x === q.certa[i]); this.fecha(T, q, false); }), h('button.bt.cheia#conf', { disabled: !cheio, onclick: () => this.confere(T, q) }, 'Conferir')); },
     confere(T, q) {
@@ -4464,10 +4477,10 @@ const Tipos = {
   },
   // ---- ditado rítmico ----
   ritmo: {
-    abre(T, q) { T.revela = false; T.resp = faixa(q.n).map(() => null); T.sel = 0; T.marcas = null; T.tocador(); T.aoVaga = i => { if (T.fase === 'fim') return false; T.sel = i; this.pinta(T, q); }; this.pinta(T, q); },
+    abre(T, q) { T.revela = false; T.resp = faixa(q.n).map(() => null); T.sel = 0; T.marcas = null; T.tocador(); T.aoVaga = i => { if (T.fase === 'fim' || i === 'fim') return false; T.sel = i; this.pinta(T, q); }; this.pinta(T, q); },
     pinta(T, q) {
       const fim = T.fase === 'fim'; T.palco.mostra(cenaRitmo(q, { resp: fim ? q.certa : T.resp, sel: fim ? -1 : T.sel, marcas: fim ? null : T.marcas })); if (fim) return;
-      $('.mesa', T.no).replaceChildren(grade(q.opcoes, { colunas: q.opcoes.length <= 4 ? 2 : q.opcoes.length <= 9 ? 3 : 4, aoTocar: f => { if (T.sel < 0) T.sel = T.resp.length - 1; T.marcas = null; if (!q.poe(T.resp, T.sel, f)) { aviso('Esta figura não cabe no resto do compasso.'); return; } const p = T.resp.findIndex((x, i) => x === null && i > T.sel); T.sel = p < 0 ? T.resp.indexOf(null) : p; this.pinta(T, q); } })); $('.mesa', T.no).classList.add('figs');
+      $('.mesa', T.no).replaceChildren(grade(q.painel || q.opcoes, { colunas: (q.painel || q.opcoes).length <= 4 ? 2 : (q.painel || q.opcoes).length <= 9 ? 3 : 4, aoTocar: f => { if (T.sel < 0) T.sel = T.resp.length - 1; T.marcas = null; if (!q.poe(T.resp, T.sel, f)) { aviso('Esta figura não cabe no resto do compasso.'); return; } const p = T.resp.findIndex((x, i) => x === null && i > T.sel); T.sel = p < 0 ? T.resp.indexOf(null) : p; this.pinta(T, q); } })); $('.mesa', T.no).classList.add('figs');
       T.rodape(h('button.ibt#apaga', { 'aria-label': 'Apagar', html: ic('apaga'), onclick: () => { T.marcas = null; let i = T.sel < 0 ? T.resp.length - 1 : T.resp[T.sel] != null ? T.sel : T.sel - 1; while (i >= 0 && T.resp[i] == null) i--; if (i >= 0) { T.sel = q.tira(T.resp, i); this.pinta(T, q); } } }), T.tent ? h('button.bt.fraca', { onclick: () => this.fecha(T, q, false) }, 'Ver a resposta') : h('button.bt.fraca', { onclick: () => T.som(q.minha(T.resp), { revela: false }) }, 'Ouvir a minha'), h('button.bt.cheia#conf', { disabled: T.resp.includes(null), onclick: () => this.confere(T, q) }, 'Conferir'));
     },
     confere(T, q) {
@@ -4480,7 +4493,7 @@ const Tipos = {
   melodia: {
     abre(T, q) {
       T.revela = false; T.marcas = null; T.pos = null; if (q.livre) { T.ent = []; T.dur = q.vozes[0].notas[0].d; T.sel = -1; } else { T.resp = faixa(q.n).map(() => null); T.sel = faixa(q.n).find(i => !q.dadas[i]); } T.tocador();
-      T.aoVaga = i => { if (T.fase === 'fim' || (q.livre ? !T.ent[i] : q.dadas[i])) return false; T.sel = q.livre && T.sel === i ? -1 : i; T.pos = null; this.pinta(T, q); }; this.pinta(T, q);
+      T.aoVaga = i => { if (i === 'fim') { if (T.fase === 'fim' || !q.livre || !T.ent.length) return false; if (T.sel >= 0) { T.sel = -1; T.pos = null; this.pinta(T, q); } return; } if (T.fase === 'fim' || (q.livre ? !T.ent[i] : q.dadas[i])) return false; T.sel = q.livre && T.sel === i ? -1 : i; T.pos = null; this.pinta(T, q); }; this.pinta(T, q);
     },
     // no ditado com ritmo livre, a partitura é montada a partir do que foi escrito
     livre(T, q, ent = T.ent) { let t = 0; const ns = ent.map((e, i) => { const n = { t, d: e.d, i }; t += e.d; return n; }); return { ns, t, q2: { ...q, vozes: [{ cl: q.vozes[0].cl, notas: ns }], certa: ent.map(e => e.p), dadas: {}, resp: ent.map(e => e.p) } }; },
@@ -4574,10 +4587,17 @@ function abreEx(id, op = {}) {
   new Treino({ ex: id, nivel: op.cfg ? null : n, cfg, fam: ex.fam, titulo: op.titulo || ex.nome, rotulo: op.rotulo || infoNivel(ex, n).rot, total: totalDe(ex, cfg), pergunta: i => { ex.antes?.(i, cfg); return { ex: id, ...geraNova(ex, cfg) }; }, recomeca: () => abreEx(id, op) }); Est.ult = id; salva();
 }
 // prova de uma etapa: todos os níveis dela misturados, com mais perguntas dos últimos. Com 80%, a etapa inteira fica vencida
+// junta as opções de todos os níveis da etapa, na ordem em que o exercício as mostra. Grades muito grandes ficam como estão
+function painelDe(ex, cfgs) {
+  let l = [], maior = null; for (const c of cfgs) for (let k = 0; k < 14; k++) { ex.antes?.(k, c); const q = ex.gera(c); if (!Array.isArray(q.opcoes) || q.teclas != null) return null; if (!maior || q.opcoes.length > maior.opcoes.length) maior = q; let ant = -1; q.opcoes.forEach(o => { const j = l.findIndex(x => x.id === o.id); if (j < 0) l.splice(++ant, 0, o); else { ant = Math.max(ant, j); if (o.s && !l[j].s) l[j] = o; } }); }
+  return l.length > 2 && l.length < 18 ? { l, colunas: maior.colunas === 1 && l.length > 6 ? 2 : maior.colunas, porFuncao: maior.porFuncao } : null;
+}
+const noPainel = (q, p) => { if (!p || !Array.isArray(q.opcoes) || q.opcoes.some(o => !p.l.some(x => x.id === o.id))) return q; return { ...q, colunas: p.colunas, porFuncao: p.porFuncao, painel: p.l.map(u => { const o = q.opcoes.find(z => z.id === u.id); return o ? { ...o, s: o.s || u.s } : { ...u, vazia: 1 }; }) }; };
 function abreEtapa(id, bloco) {
   const ex = EX[id], l = blocosDe(ex).find(b => b[0] === bloco)[2], cfg = i => ({ ...estica(ex, cfgNivel(ex, i)), foco: novidade(ex, i) }), total = limita(totalDe(ex, cfg(l.at(-1))), 5, 10), fim = l.slice(Math.floor(l.length / 2));
   const base = l.length <= total ? l : faixa(total).map(k => l[Math.round(k * (l.length - 1) / (total - 1))]), ordem = embaralha([...base, ...faixa(total - base.length).map(k => fim[fim.length - 1 - k % fim.length])]);
-  new Treino({ ex: id, nivel: null, etapa: bloco, cfg: cfg(l.at(-1)), fam: ex.fam, titulo: ex.nome, rotulo: 'Etapa inteira', total, pergunta: i => { const c = cfg(ordem[i % total]); ex.antes?.(i, c); return { ex: id, ...geraNova(ex, c) }; }, recomeca: () => abreEtapa(id, bloco) }); Est.ult = id; salva();
+  const painel = painelDe(ex, l.map(cfg));
+  new Treino({ ex: id, nivel: null, etapa: bloco, cfg: cfg(l.at(-1)), fam: ex.fam, titulo: ex.nome, rotulo: 'Etapa inteira', total, pergunta: i => { const c = cfg(ordem[i % total]); ex.antes?.(i, c); return { ex: id, ...noPainel(geraNova(ex, c), painel) }; }, recomeca: () => abreEtapa(id, bloco) }); Est.ult = id; salva();
 }
 // ordem sorteada sem o mesmo exercício duas vezes seguidas
 const alterna = (ids, n) => { const r = []; while (r.length < n) { const v = embaralha(ids); if (ids.length > 1 && v[0] === r.at(-1)) v.push(v.shift()); r.push(...v); } return r.slice(0, n); };
@@ -4945,7 +4965,7 @@ function telaAjustes() {
 }
 function folhaSemSom() { folha('Estou sem som', h('ol.passos', {}, h('li', {}, 'Aumente o volume com o app aberto e o som tocando.'), h('li', {}, 'Veja se o som não está indo para um fone Bluetooth que ficou conectado.'), h('li', {}, 'Feche o app por completo e abra de novo.'), h('li', {}, 'No iPhone com iOS 26.0 ou 26.1, apps da tela de início podem ficar mudos depois de reabertos, por um defeito do sistema. Atualize o iPhone ou abra o endereço do app direto no Safari: ele também funciona sem internet lá.'))); }
 
-const VERSAO = '29/12/2026, 11:00'; // dia e hora de Brasília
+const VERSAO = '29/12/2026, 12:56'; // dia e hora de Brasília
 // ===== Instalação e funcionamento sem internet =====
 const Inst = { site: !!document.querySelector('link[rel=manifest]') && location.protocol.startsWith('http'), arquivo: /^(file|content):/.test(location.protocol), pwa: matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android: /Android/.test(navigator.userAgent), estado: 0, evento: null, nova: false, tocou: false };
 addEventListener('pointerdown', () => { Inst.tocou = true; }, { capture: true, once: true }); addEventListener('keydown', () => { Inst.tocou = true; }, { capture: true, once: true });
