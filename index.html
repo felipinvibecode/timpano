@@ -2504,16 +2504,16 @@ const raizComum = (todas, minhas, lo, hi) => raizPara(RAIZES.map(q => grafiaRaiz
 const INT = {
   m2: { n: '2ª menor', i: [1, 1], sobe: 'O Barquinho', desce: 'o Hino à Bandeira' },
   M2: { n: '2ª maior', i: [1, 2], sobe: 'Aquarela do Brasil', desce: 'Atirei o pau no gato' },
-  m3: { n: '3ª menor', i: [2, 3], sobe: 'Wave, de Tom Jobim', desce: 'Hey Jude' },
+  m3: { n: '3ª menor', i: [2, 3], sobe: 'Wave, de Tom Jobim', desce: 'em Eu Vim da Bahia, de Gilberto Gil' },
   M3: { n: '3ª maior', i: [2, 4], sobe: 'Eu sei que vou te amar', desce: 'Águas de Março' },
   P4: { n: '4ª justa', i: [3, 5], sobe: 'o Hino Nacional Brasileiro', desce: 'Chovendo na Roseira, de Tom Jobim' },
-  TT: { n: 'Trítono', i: [3, 6], sobe: 'a introdução de Piano na Mangueira, de Tom Jobim e Chico Buarque', desce: 'o canto de Piano na Mangueira, de Tom Jobim e Chico Buarque' },
+  TT: { n: 'Trítono', i: [3, 6], sobe: 'no meio de Manhã de Carnaval, de Luiz Bonfá', desce: 'Piano na Mangueira, de Tom Jobim e Chico Buarque' },
   P5: { n: '5ª justa', i: [4, 7], sobe: 'Brilha, brilha, estrelinha', desce: 'Só Louco, de Dorival Caymmi' },
-  m6: { n: '6ª menor', i: [5, 8], sobe: 'Manhã de Carnaval', desce: 'o tema de Love Story' },
+  m6: { n: '6ª menor', i: [5, 8], sobe: 'Manhã de Carnaval', desce: 'em Chega de Saudade, de Tom Jobim e Vinicius' },
   M6: { n: '6ª maior', i: [5, 9], sobe: 'Marina, de Dorival Caymmi', desce: 'Bom Conselho, de Chico Buarque' },
   m7: { n: '7ª menor', i: [6, 10], sobe: 'Nascente, de Flávio Venturini e Murilo Antunes', desce: 'em Se Todos Fossem Iguais a Você, de Tom Jobim e Vinicius' },
-  M7: { n: '7ª maior', i: [6, 11], sobe: 'o refrão de Take On Me', desce: 'em Luiza, de Tom Jobim' },
-  P8: { n: '8ª justa', i: [7, 12], sobe: 'Juízo Final, de Nelson Cavaquinho' },
+  M7: { n: '7ª maior', i: [6, 11], sobe: 'em Pelos Olhos, de Caetano Veloso', desce: 'em Luiza, de Tom Jobim' },
+  P8: { n: '8ª justa', i: [7, 12], sobe: 'Juízo Final, de Nelson Cavaquinho', desce: 'em Deixa, de Baden Powell e Vinicius' },
   m9: { n: '9ª menor', i: [8, 13] }, M9: { n: '9ª maior', i: [8, 14] },
   m10: { n: '10ª menor', i: [9, 15] }, M10: { n: '10ª maior', i: [9, 16] },
   P11: { n: '11ª justa', i: [10, 17] }, P12: { n: '12ª justa', i: [11, 19] }
@@ -3943,7 +3943,7 @@ const EXS = [
         tipo: 'pad', certa: a, pergunta: 'Que intervalo é este?', sub: har ? 'As duas notas juntas' : dir === 'desc' ? 'Descendo' : 'Subindo', opcoes: Object.keys(INT).filter(k => c.itens.includes(k)).map(k => ({ id: k, r: INT[k].n })),
         toca: () => som(a), extras: har ? [['Separadas', () => som(a, false)]] : [['Devagar', () => som(a, false, 1.7)], ['Juntas', () => som(a, true).map(e => ({ ...e, i: e.i.split('.')[1] }))]],
         vazia: cenaNotas({ medir: med, clave, nn: har ? 1 : 2 }), variante: x => ({ evs: som(x), cena: cenaNotas({ grupos: har ? [{ ps: ns(x) }] : ns(x).map(p => ({ ps: [p] })), medir: med, clave, rot: `${INT[x].n}: ${nomes(ns(x))}` }) }),
-        titulo: x => INT[x].n, detalhe: `De ${nomeMin(ns(a)[0])} a ${nomeMin(ns(a)[1])}, ${semis(iv[1])}.${cancao ? /^em /.test(cancao) ? ` Aparece ${cancao}.` : ` Começa como ${cancao}.` : ''}`, fala: 'i_' + a
+        titulo: x => INT[x].n, detalhe: `De ${nomeMin(ns(a)[0])} a ${nomeMin(ns(a)[1])}, ${semis(iv[1])}.${cancao ? /^(em|no) /.test(cancao) ? ` Aparece ${cancao}.` : ` Começa como ${cancao}.` : ''}`, fala: 'i_' + a
       };
     }
   },
@@ -4965,7 +4965,7 @@ function telaAjustes() {
 }
 function folhaSemSom() { folha('Estou sem som', h('ol.passos', {}, h('li', {}, 'Aumente o volume com o app aberto e o som tocando.'), h('li', {}, 'Veja se o som não está indo para um fone Bluetooth que ficou conectado.'), h('li', {}, 'Feche o app por completo e abra de novo.'), h('li', {}, 'No iPhone com iOS 26.0 ou 26.1, apps da tela de início podem ficar mudos depois de reabertos, por um defeito do sistema. Atualize o iPhone ou abra o endereço do app direto no Safari: ele também funciona sem internet lá.'))); }
 
-const VERSAO = '29/12/2026, 13:59'; // dia e hora de Brasília
+const VERSAO = '29/12/2026, 14:01'; // dia e hora de Brasília
 // ===== Instalação e funcionamento sem internet =====
 const Inst = { site: !!document.querySelector('link[rel=manifest]') && location.protocol.startsWith('http'), arquivo: /^(file|content):/.test(location.protocol), pwa: matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android: /Android/.test(navigator.userAgent), estado: 0, evento: null, nova: false, tocou: false };
 addEventListener('pointerdown', () => { Inst.tocou = true; }, { capture: true, once: true }); addEventListener('keydown', () => { Inst.tocou = true; }, { capture: true, once: true });
