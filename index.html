@@ -3256,7 +3256,7 @@ class Folha {
     const sp = this.sp, w = lg('se') * sp, k = (d >= 8 ? .62 : .46) * sp, a = .95 * sp, pts = [[x - .04 * sp, y + a], [x + k, y + a], [x + w + .04 * sp, y - a], [x + w - k, y - a]];
     if (d < 8) this.p(pts, o); else pts.forEach((p, i) => { const q = pts[(i + 1) % 4]; this.l(...p, ...q, .15 * sp, o); });
   }
-  // figuras com haste, colchetes ou barras; dur em semicolcheias
+  // figuras com haste, colchetes ou barras; dur em semicolcheias. sem: não leva haste (barra de semínima, ou qualquer lugar vazio quando há duas vozes na pauta)
   grupo(ns, cima) {
     const sp = this.sp, wb = lg('se') * sp, dir = cima ? -1 : 1, faixaB = d => d >= 4 ? 0 : d >= 1.3 ? 1 : 2;
     for (const n of ns) {
@@ -3264,7 +3264,7 @@ class Folha {
       if (n.r) { const d = n.d; this.g(d >= 12 ? 'rw' : d >= 8 ? 'rh' : d >= 4 ? 'rq' : d >= 2 ? 'r8' : 'r16', n.x, n.y, o); if (d === 6) this.g('pt', n.x + 1.5 * sp, n.y - .5 * sp, o); continue; }
       if (n.barra) this.barra(n.x, n.y, n.d, o); else this.g(n.d >= 16 ? 'sb' : n.d >= 8 ? 'mi' : 'se', n.x, n.y, { ...o, cab: 1 }); if ([3, 6, 12].includes(n.d)) this.g('pt', n.x + wb + .4 * sp, n.y - (n.emLinha ? .5 * sp : 0), o);
     }
-    const hs = ns.filter(n => !n.r && n.d < 16), px = n => cima ? n.x + wb - .06 * sp : n.x + .06 * sp, bs = hs.filter(n => faixaB(n.d) > 0), junta = bs.length > 1; let ini, incl = 0;
+    const hs = ns.filter(n => !n.r && !n.sem && n.d < 16), px = n => cima ? n.x + wb - .06 * sp : n.x + .06 * sp, bs = hs.filter(n => faixaB(n.d) > 0), junta = bs.length > 1; let ini, incl = 0;
     if (junta) {
       const a = bs[0], z = bs.at(-1), dx = px(z) - px(a); incl = limita((z.y - a.y) * .35, -.9 * sp, .9 * sp) / dx; ini = cima ? 1e9 : -1e9;
       bs.forEach(n => { const y = n.y + dir * 3.1 * sp - incl * (px(n) - px(a)); ini = cima ? Math.min(ini, y) : Math.max(ini, y); });
@@ -3313,7 +3313,7 @@ function cenaNotas({ grupos = [], nn = 1, medir, clave, arm = 0, rots, rot = 'Pa
 }
 // acordes a quatro vozes, com os graus embaixo
 function cenaCoral({ n, arm, vs, medir, rots = [], sel = -1, marcas, certos, tocavel, rot }) {
-  const ref = medir || vs || [], topo = Math.max(2.2, ...ref.map(v => 3.4 - yEsp(v[3].s, 'sol'))), fundo = Math.max(1.4, ...ref.map(v => yEsp(v[0].s, 'fa') + 3.2 - 4));
+  const ref = medir || vs || [], topo = Math.max(1.8, ...ref.map(v => 1.5 - yEsp(v[3].s, 'sol'))), fundo = Math.max(1.4, ...ref.map(v => yEsp(v[0].s, 'fa') + 1.2 - 4));
   const G = 4.4, alt = 8 + G + topo + fundo + 2.5 + (certos ? 1.7 : 0), cab = 3.4 + Math.abs(arm) + .9, larg = s => cab + Math.ceil(n / s) * 3.9 + .8;
   const cena = (W, H) => { let S = 1, sp = 0;
     for (let s = 1; s <= Math.min(6, n); s++) { const v = Math.min(maxSp(W) - 6, W / larg(s), H / (s * alt)); if (v > sp * 1.04) { sp = v; S = s; } }
@@ -3323,13 +3323,14 @@ function cenaCoral({ n, arm, vs, medir, rots = [], sel = -1, marcas, certos, toc
       for (let k = 0; k < por && s * por + k < n; k++) {
         const i = s * por + k, cx = x0 + (k + .5) * cw, est = {}, c = undefined; if (tocavel) f.vaga(i, cx - cw / 2 + 2, y0 - 1.4 * sp, cw - 4, (8 + G + fundo + 3.6) * sp);
         if (vs?.[i]) {
-          const [b, t, a, so] = vs[i], w = lg('se') * sp;
+          const [b, t, a, so] = vs[i], w = lg('sb') * sp;
           [[A, so, a], [B, t, b]].forEach(([P, u, d]) => {
-            const seg = u.s - d.s === 1, xs = [cx - w / 2, cx - w / 2 + (seg ? w * .98 : 0)], cols = [];
-            [[u, true, xs[0]], [d, false, xs[1]]].forEach(([p, cima, x]) => {
+            // segundas e uníssonos ficam lado a lado, para as quatro vozes continuarem visíveis
+            const junto = u.s - d.s < 2, xs = junto ? [cx + w * .01, cx - w * .97] : [cx - w / 2, cx - w / 2], cols = [];
+            [[u, xs[0]], [d, xs[1]]].forEach(([p, x]) => {
               const y = f.Y(P, p.s), o = { id: `${i}.${[b, t, a, so].indexOf(p)}`, c, o: i }; f.suplem(P, p.s, x, w, o);
               if (p.a !== (est[p.s] ?? altArm(arm, p.s))) { const g = ACID_G[p.a], col = cols.some(z => Math.abs(z - p.s) < 6) ? 1 : 0; cols.push(p.s); f.g(g, Math.min(...xs) - (lg(g) + .22 + col * 1.1) * sp, y, o); } est[p.s] = p.a;
-              f.g('se', x, y, { ...o, cab: 1 }); const px = cima ? x + w - .06 * sp : x + .06 * sp; f.l(px, y + (cima ? -.15 : .15) * sp, px, y + (cima ? -3.1 : 3.1) * sp, .12 * sp, o);
+              f.g('sb', x, y, { ...o, cab: 1 });
             });
           });
         }
@@ -3371,7 +3372,7 @@ function cenaMelodia(q, { resp, sel = -1, marcas = null, ver = false } = {}) {
             const yv = p.y - (v.haste === 'baixo' ? -2 : 2.4) * sp, hv = v.haste ? 4.4 * sp : 8.8 * sp; f.vaga(n.i, x - .55 * sp, yv, Math.max(1.7 * sp, xf - x - .1 * sp), hv);
             if (h) { f.suplem(p, h.s, x, lg('se') * sp, o); if (h.a !== (est[h.s] ?? altArm(q.arm, h.s))) { const g = ACID_G[h.a]; f.g(g, x - (lg(g) + .2) * sp, y, o); } est[h.s] = h.a; }
             if (marcas && !q.dadas[n.i] && marcas[n.i] === false) f.t('✕', x + .6 * sp, (v.cl === 'fa' && dupla ? yB : dupla ? yT + 4 * sp : yB) + 2 * sp, Math.max(13, sp), { al: 'center', pe: 700, c: 'mal' });
-            return { x, y, d: n.d, c: col, id: `${n.i}`, s: s0, t, emLinha: mod(s0 - BASE[v.cl], 2) === 0, r: n.r, barra: !h };
+            return { x, y, d: n.d, c: col, id: `${n.i}`, s: s0, t, emLinha: mod(s0 - BASE[v.cl], 2) === 0, r: n.r, barra: !h, sem: col === 'fraco' && n.d >= 4 && (v.haste ? true : !h && n.d < 8) };
           });
           if (q.semRitmo) { ns.forEach(n => n.barra ? f.barra(n.x, n.y, 4, { id: n.id, c: n.c }) : f.g('se', n.x, n.y, { id: n.id, c: n.c, cab: 1 })); return; }
           for (let i = 0; i < ns.length; i++) {
@@ -4385,6 +4386,8 @@ class Treino {
   }
   marcha() {
     const { o, res } = this, m = $('.marcha', this.no); if (o.total === TOTAL_LIVRE) { const n = numBR(pontos(res)); m.innerHTML = `<span class="solto">${res.length ? `${n} de ${res.length}` : 'Treino livre'}</span>`; m.setAttribute('aria-label', `${n} certas de ${res.length}`); return; }
+    // nas provas longas os pontos ficariam grudados: mostra o número da pergunta
+    if (o.total > 16) { const k = Math.min(res.length + (this.fase === 'fim' ? 0 : 1), o.total) || 1; m.innerHTML = `<span class="solto">${k} de ${o.total}</span>`; m.setAttribute('aria-label', `Pergunta ${k} de ${o.total}`); return; }
     m.innerHTML = '<i class="fio"></i>' + faixa(o.total).map(k => k < res.length ? svgGlifo(glifoRes(res[k]), res[k].meio ? 13 : 9.5, res[k].ok ? 'sim' : 'nao') : `<b class="${k === res.length ? 'agora' : ''}"></b>`).join(''); m.setAttribute('aria-label', `Pergunta ${Math.min(res.length + 1, o.total)} de ${o.total}, ${res.filter(r => r.ok).length} certas`);
   }
   proxima(primeira) {
@@ -4607,13 +4610,17 @@ function painelDe(ex, cfgs) {
   return l.length > 2 && l.length < 18 ? { l, colunas: maior.colunas === 1 && l.length > 6 ? 2 : maior.colunas, porFuncao: maior.porFuncao } : null;
 }
 const noPainel = (q, p) => { if (!p || !Array.isArray(q.opcoes) || q.opcoes.some(o => !p.l.some(x => x.id === o.id))) return q; return { ...q, colunas: p.colunas, porFuncao: p.porFuncao, painel: p.l.map(u => { const o = q.opcoes.find(z => z.id === u.id); return o ? { ...o, s: o.s || u.s } : { ...u, vazia: 1 }; }) }; };
+// as respostas possíveis na prova e quantas perguntas ela tem: 20, ou 30 quando há dez opções ou mais. Em frases de várias notas, sempre 20
+const Provas = {};
+function provaDe(ex, bloco) {
+  return Provas[ex.id + bloco] ||= (() => { const tudo = compila(blocosDe(ex).find(b => b[0] === bloco)[2].map(i => estica(ex, cfgNivel(ex, i))), 0, 1), ids = new Set(); for (let k = 0; k < 24; k++) { ex.antes?.(k, tudo); ex.gera(tudo).opcoes.forEach(o => ids.add(o.id)); } return { ids: [...ids], n: ids.size > 9 && !(tudo.n > 1) ? 30 : 20 }; })();
+}
 function abreEtapa(id, bloco) {
   const ex = EX[id], l = blocosDe(ex).find(b => b[0] === bloco)[2], cfg = i => ({ ...estica(ex, cfgNivel(ex, i)), foco: novidade(ex, i) }), total = limita(totalDe(ex, cfg(l.at(-1))), 5, 10), fim = l.slice(Math.floor(l.length / 2));
   if (COMPILA.includes(id)) {
-    const cs = l.map(cfg), tudo = compila(cs, 0, 1), ids = new Set(); for (let k = 0; k < 24; k++) { ex.antes?.(k, tudo); ex.gera(tudo).opcoes.forEach(o => ids.add(o.id)); }
-    const n = limita(Math.max(total, ids.size + 2), 5, 14), de = i => compila(cs, i, n), painel = painelDe(ex, [tudo]); let saca = [];
-    new Treino({ ex: id, nivel: null, etapa: bloco, cfg: de(n - 1), fam: ex.fam, titulo: ex.nome, rotulo: 'Etapa inteira', total: n, pergunta: i => {
-      if (!i) saca = embaralha([...embaralha([...ids]).slice(0, n), ...faixa(Math.max(0, n - ids.size)).map(() => null)]);
+    const cs = l.map(cfg), tudo = compila(cs, 0, 1), { ids, n } = provaDe(ex, bloco), voltas = Math.max(1, Math.floor(n * .6 / ids.length)), de = i => compila(cs, i, n), painel = painelDe(ex, [tudo]); let saca = [];
+    new Treino({ ex: id, nivel: null, etapa: bloco, cfg: de(n - 1), fam: ex.fam, titulo: ex.nome, rotulo: 'Prova da etapa', total: n, pergunta: i => {
+      if (!i) saca = embaralha([...faixa(voltas).flatMap(() => ids), ...faixa(Math.max(0, n - ids.length * voltas)).map(() => null)]);
       const c = de(i); ex.antes?.(i, c); const v = saca.shift() ?? null; Alvo = v == null ? null : { ex: id, v }; let q = geraNova(ex, c); for (let k = 0; k < 12 && Alvo && !Alvo.foi; k++) q = geraNova(ex, c);
       // o alvo pode não existir no tom sorteado (♭3 em tom maior): sorteia outro tom e, se ainda faltar, volta para a fila
       if (Alvo && !Alvo.foi) { const k = saca.indexOf(null); if (k >= 0) saca[k] = v; else saca.push(v); } Alvo = null; return { ex: id, ...noPainel(q, painel) };
@@ -4721,7 +4728,7 @@ function gavetasDeNiveis(ex, at, { med = () => '', aoTocar, pula }) {
   const ns = Est.niveis[ex.id] || {}, blocos = blocosDe(ex), varias = blocos.filter(b => b[1]).length > 1, grupo = [];
   const linha = (i, b, k, varia) => h('button.nlin' + (vencido(ex, i) ? '.v' : ''), { 'aria-current': i === at ? 'true' : null, onclick: () => aoTocar(i) }, h('i.cn', { 'aria-hidden': 'true' }), h('span', {}, b[1] ? h('span.oculto', {}, `Nível ${k + 1}, `) : null, nomeNaEtapa(ex, i, b), varia && med(i) ? h('span.med', { 'data-i': i }, med(i)) : null), ns[i] != null ? h('small' + (vencido(ex, i) ? '.ok' : ''), {}, Est.falta?.[ex.id]?.[i] ? `${ns[i]}%, falta 1` : `${ns[i]}%`) : null);
   const tms = b => new Set(b[2].map(i => cfgNivel(ex, i)[TAM[ex.id]?.[0]])).size > 1; // a medida só aparece quando muda de um nível para o outro
-  const lista = b => h('div.niveis' + (b[1] ? '.passo' : ''), {}, b[2].map((i, k) => linha(i, b, k, tms(b))), pula && b[1] && varias && b[2].length > 2 && !b[2].every(i => vencido(ex, i)) ? h('button.nlin.pula', { onclick: () => pula(b) }, h('i.cn', { 'aria-hidden': 'true' }), h('span', {}, h('b', {}, 'Pular esta etapa'), h('span.med', {}, COMPILA.includes(ex.id) ? 'Acerte 80% de uma prova com tudo desta etapa' : `Acerte 80% de uma mistura dos ${b[2].length} níveis`)), h('i.seta', { 'aria-hidden': 'true' })) : null);
+  const lista = b => h('div.niveis' + (b[1] ? '.passo' : ''), {}, b[2].map((i, k) => linha(i, b, k, tms(b))), pula && b[1] && varias && b[2].length > 2 && (COMPILA.includes(ex.id) || !b[2].every(i => vencido(ex, i))) ? h('button.nlin.pula', { onclick: () => pula(b) }, h('i.cn', { 'aria-hidden': 'true' }), h('span', {}, h('b', {}, COMPILA.includes(ex.id) ? 'Prova da etapa' : 'Pular esta etapa'), h('span.med', {}, COMPILA.includes(ex.id) ? `${provaDe(ex, b[0]).n} perguntas com tudo desta etapa. Com 80%, ela fica concluída` : `Acerte 80% de uma mistura dos ${b[2].length} níveis`)), h('i.seta', { 'aria-hidden': 'true' })) : null);
   const fala = ([, , l]) => { const n = l.filter(i => vencido(ex, i)).length, k = l.indexOf(at); return `${n} de ${l.length} ${l.length === 1 ? 'nível vencido' : 'níveis vencidos'}${k >= 0 ? `, você está no ${k + 1}` : ''}`; };
   return blocos.flatMap((b, z) => [!b[1] && (!z || blocos[z - 1][1]) ? h('h3.grp', {}, h('span', {}, 'Treinos livres')) : null,
     gaveta(varias && b[1] ? `${z + 1}. ${b[0]}` : b[0], () => notinhas(ex, b[2], at), () => lista(b), blocos.length === 1 || b[2].includes(at < 0 ? parou(ex) : at), { grupo, fala: () => fala(b) })]).filter(Boolean);
@@ -4816,7 +4823,7 @@ class Resumo {
   avalia(ex, niv, n, ok, pc, o) {
     const total = o.total, faltou = () => { const f = Math.ceil(.8 * n - ok); return f === 1 ? 'Faltou 1 acerto' : `Faltaram ${f} acertos`; };
     if (o.etapa) {
-      const l = blocosDe(ex).find(b => b[0] === o.etapa)[2], e = infoNivel(ex, l[0]).etapa; if (n < total) return { msg: `Para pular a etapa, responda as ${total} perguntas.` }; if (pc < 80) return { msg: `${faltou()} para pular a etapa ${e}.` };
+      const l = blocosDe(ex).find(b => b[0] === o.etapa)[2], e = infoNivel(ex, l[0]).etapa; if (n < total) return { msg: `Para concluir a etapa, responda as ${total} perguntas.` }; if (pc < 80) return { msg: `${faltou()} para concluir a etapa ${e}.` };
       const ns = Est.niveis[ex.id] ||= {}; l.forEach(i => { ns[i] = Math.max(ns[i] || 0, 80); delete Est.falta?.[ex.id]?.[i]; }); const p = proximo(ex, l.at(-1)) ?? caminho(ex).find(j => !vencido(ex, j)); if (p !== undefined) Est.atual[ex.id] = p; salva();
       return { prox: p, msg: p === undefined ? `Etapa ${e} vencida. Você terminou todas.` : `Etapa ${e} vencida. Agora vem “${infoNivel(ex, p).bloco}”.` };
     }
@@ -4989,7 +4996,7 @@ function telaAjustes() {
 }
 function folhaSemSom() { folha('Estou sem som', h('ol.passos', {}, h('li', {}, 'Aumente o volume com o app aberto e o som tocando.'), h('li', {}, 'Veja se o som não está indo para um fone Bluetooth que ficou conectado.'), h('li', {}, 'Feche o app por completo e abra de novo.'), h('li', {}, 'No iPhone com iOS 26.0 ou 26.1, apps da tela de início podem ficar mudos depois de reabertos, por um defeito do sistema. Atualize o iPhone ou abra o endereço do app direto no Safari: ele também funciona sem internet lá.'))); }
 
-const VERSAO = '29/12/2026, 17:34'; // dia e hora de Brasília
+const VERSAO = '29/12/2026, 17:39'; // dia e hora de Brasília
 // ===== Instalação e funcionamento sem internet =====
 const Inst = { site: !!document.querySelector('link[rel=manifest]') && location.protocol.startsWith('http'), arquivo: /^(file|content):/.test(location.protocol), pwa: matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android: /Android/.test(navigator.userAgent), estado: 0, evento: null, nova: false, tocou: false };
 addEventListener('pointerdown', () => { Inst.tocou = true; }, { capture: true, once: true }); addEventListener('keydown', () => { Inst.tocou = true; }, { capture: true, once: true });
