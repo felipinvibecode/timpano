@@ -2938,14 +2938,10 @@ const Som = (() => {
       return notas[id] = { b, k, gan, ls: c[3], le: c[4], ini: Math.max(0, i / b.sampleRate - .002), dur: (j - i) / b.sampleRate };
     });
   }
-  // a gravação de sol 2 das cordas é quase um som puro e some no grave: ali entram as vizinhas, mais cheias (o drone continua com ela)
-  const escolhe = (p, e, inst) => inst === 'cordas' && !e.cru && e.m > 41 && e.m < 46 ? (e.m < 44 ? 40 : 47) : perto(p, e.m);
-  // e do lá 3 (última linha da clave de fá) para baixo as cordas e as madeiras ganham volume aos poucos, porque o ouvido e o alto-falante perdem o grave
-  const reforco = (inst, m) => m < 58 && (inst === 'cordas' || inst === 'sopros') ? 10 ** (Math.min(inst === 'cordas' && m < 44 ? 3.5 : 5, (58 - m) * .55) / 20) : 1;
   const perto = (p, m) => p.chaves.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a);
   async function prepara(evs, inst) {
     const falta = new Set(); const p = evs.some(e => e.m != null) ? await abre(inst) : null;
-    for (const e of evs) { if (e.m != null) falta.add(inst + ':' + escolhe(p, e, inst)); else if (e.p) falta.add('perc:' + e.p); else if (e.z) falta.add('voz:' + e.z); }
+    for (const e of evs) { if (e.m != null) falta.add(inst + ':' + perto(p, e.m)); else if (e.p) falta.add('perc:' + e.p); else if (e.z) falta.add('voz:' + e.z); }
     await Promise.all([...falta].map(x => { const i = x.indexOf(':'); return amostra(x.slice(0, i), i > 0 && /^-?\d+$/.test(x.slice(i + 1)) ? +x.slice(i + 1) : x.slice(i + 1)); }));
     return p;
   }
@@ -2961,11 +2957,11 @@ const Som = (() => {
   function poe(ac, dest, evs, t0, inst, p) {
     const juntos = {}, ja = {}; evs.forEach(e => { if (e.m != null) { const k = e.t.toFixed(2); juntos[k] = (juntos[k] || 0) + 1; } });
     for (const e of evs) {
-      const s = e.m != null ? notas[inst + ':' + escolhe(p, e, inst)] : e.p ? notas['perc:' + e.p] : notas['voz:' + e.z]; if (!s || !s.b) continue;
+      const s = e.m != null ? notas[inst + ':' + perto(p, e.m)] : e.p ? notas['perc:' + e.p] : notas['voz:' + e.z]; if (!s || !s.b) continue;
       const src = ac.createBufferSource(), g = ac.createGain(), k0 = e.t.toFixed(2), t = t0 + e.t + (e.m != null ? (ja[k0] = (ja[k0] ?? -1) + 1) * .0045 : 0); src.buffer = s.b; src.connect(g); g.connect(e.z ? ac.destination : dest);
       if (e.m == null) { g.gain.value = (e.v ?? .8) * (e.z ? s.gan : .8); src.start(t, s.ini); continue; }
       src.playbackRate.value = 2 ** ((e.m + (e.c || 0) / 100 - s.k) / 12);
-      const a = (e.v ?? .8) * .95 * reforco(inst, e.m) / juntos[e.t.toFixed(2)] ** .55, d = Math.max(.06, e.d);
+      const a = (e.v ?? .8) * .95 / juntos[e.t.toFixed(2)] ** .55, d = Math.max(.06, e.d);
       if (s.le) {
         src.loop = true; src.loopStart = s.ls; src.loopEnd = s.le;
         g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .012); g.gain.setValueAtTime(a, t + Math.max(.02, d - .05)); g.gain.linearRampToValueAtTime(0, t + d + .1); src.start(t, s.ini); src.stop(t + d + .14);
@@ -2979,7 +2975,7 @@ const Som = (() => {
   // cada voz: instrumento, nota, volume e, quando importa, de que amostra ela sai. O pedal, uma oitava abaixo, vem de um tubo de órgão quase sem harmônicos,
   // que não bate com as cordas. As cordas do meio usam as amostras com mais grave: com as outras, o drone ficava fino de si♭ a fá
   const vozesDrone = d => [['orgao', d.m - 12, 1.1 - .02 * (d.m - 40), 48], ['cordas', d.m, .68, d.m < 46 ? 43 : d.m < 49 ? 47 : 50], ['cordas', d.m + 12, .34], ['orgao', d.m + 12, .12], ...(d.quinta ? [['cordas', d.m + 7, .42]] : [])];
-  const preparaDrone = d => Promise.all(vozesDrone(d).map(async ([i, m, v, k = m]) => ({ s: notas[i + ':' + perto(await prepara([{ m: k, cru: 1 }], i), k)], m, v })));
+  const preparaDrone = d => Promise.all(vozesDrone(d).map(async ([i, m, v, k = m]) => ({ s: notas[i + ':' + perto(await prepara([{ m: k }], i), k)], m, v })));
   function montaDrone(c, destino, ps, t) {
     const g = c.createGain(); g.connect(destino); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volDrone(), t + 1.1);
     const src = ps.map(({ s, m, v }) => { const n = c.createBufferSource(), a = c.createGain(); n.buffer = s.b; n.loop = true; n.loopStart = s.ls; n.loopEnd = s.le; n.playbackRate.value = 2 ** ((m - s.k) / 12); a.gain.value = v; n.connect(a); a.connect(g); n.start(t, s.ini); return n; });
@@ -5022,7 +5018,7 @@ function telaAjustes() {
 }
 function folhaSemSom() { folha('Estou sem som', h('ol.passos', {}, h('li', {}, 'Aumente o volume com o app aberto e o som tocando.'), h('li', {}, 'Veja se o som não está indo para um fone Bluetooth que ficou conectado.'), h('li', {}, 'Feche o app por completo e abra de novo.'), h('li', {}, 'No iPhone com iOS 26.0 ou 26.1, apps da tela de início podem ficar mudos depois de reabertos, por um defeito do sistema. Atualize o iPhone ou abra o endereço do app direto no Safari: ele também funciona sem internet lá.'))); }
 
-const VERSAO = '29/12/2026, 18:01'; // dia e hora de Brasília
+const VERSAO = '01/01/2027, 23:17'; // dia e hora de Brasília
 // ===== Instalação e funcionamento sem internet =====
 const Inst = { site: !!document.querySelector('link[rel=manifest]') && location.protocol.startsWith('http'), arquivo: /^(file|content):/.test(location.protocol), pwa: matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android: /Android/.test(navigator.userAgent), estado: 0, evento: null, nova: false, tocou: false };
 addEventListener('pointerdown', () => { Inst.tocou = true; }, { capture: true, once: true }); addEventListener('keydown', () => { Inst.tocou = true; }, { capture: true, once: true });
